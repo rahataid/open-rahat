@@ -1,0 +1,58 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Exact versions only. See docs/decisions/ADR-002-workspace-and-versions.md.
+catalog:
+  '@eslint/js': 10.0.1
+  '@nestjs/common': 12.6.3
+  '@nestjs/core': 12.6.3
+  '@nestjs/platform-express': 12.6.3
+  '@nestjs/testing': 12.6.3
+  '@next/eslint-plugin-next': 16.4.6
+  '@nx/eslint-plugin': 24.1.0
+  '@types/jest': 30.0.0
+  '@types/node': 24.19.4
+  '@types/react': 19.3.3
+  '@types/react-dom': 19.3.0
+  eslint: 10.16.0
+  eslint-plugin-react-hooks: 7.1.1
+  globals: 17.14.0
+  jest: 30.5.2
+  next: 16.4.6
+  nx: 24.1.0
+  prettier: 3.10.1
+  react: 19.3.1
+  react-dom: 19.3.1
+  reflect-metadata: 0.2.2
+  rxjs: 7.8.2
+  ts-jest: 29.4.15
+  typescript: 6.0.3
+  typescript-eslint: 8.74.0
+  zod: 4.6.7
+  testcontainers: 12.2.2
+  secretlint: 14.1.0
+  prisma: 7.10.1
+  pg: 8.23.1
+  '@types/pg': 8.23.1
+  '@testcontainers/postgresql': 12.2.2
+  '@prisma/client': 7.10.1
+  '@prisma/adapter-pg': 7.10.1
+
+# Supply chain: wait 7 days for new releases; only listed build scripts may run.
+minimumReleaseAge: 10080
+allowBuilds:
+  '@parcel/watcher': false
+  # Fetches the Prisma schema engine used by migrations.
+  '@prisma/engines': true
+  cpu-features: false
+  nx: false
+  prisma: false
+  protobufjs: false
+  ssh2: false
+# Prisma 7.10.1 pins effect 3.20.0, which has a high-severity advisory (GHSA-7589-6fvf-x4pw).
+overrides:
+  effect: 3.22.5
+# sharp brings LGPL libraries; image optimisation stays off until that is reviewed.
+ignoredOptionalDependencies:
+  - sharp

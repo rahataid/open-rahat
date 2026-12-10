@@ -1,0 +1,11 @@
+---
+name: rahat-start
+description: Start the OpenRahat project in planning mode.
+disable-model-invocation: true
+---
+
+# rahat-start
+
+Read START_PROMPT.md and all referenced docs. Run python3 scripts/check-starter.py. Inspect git status, workspace, tooling, developer strategy and feedback. Identify greenfield/migration and decision blockers. Present Phase 0 plan and ask approval before scaffolding or installing. Record plan in STATUS.md only if permitted. Do not implement all phases at once.
+
+Arguments: $ARGUMENTS

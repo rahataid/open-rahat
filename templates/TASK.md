@@ -1,0 +1,12 @@
+# Task ID — title
+- Status: PLANNED / IN PROGRESS / BLOCKED / IN REVIEW / ACCEPTED
+- Developer authorization / linked feedback:
+- Dependency and ADRs:
+- Scope / non-goals:
+- Owned paths / conflicts:
+- Acceptance criteria (Given / When / Then):
+- Test matrix / required profiles:
+- Risks / approval checkpoints:
+- Implementation notes:
+- Evidence and reviewer:
+- Developer acceptance / next:

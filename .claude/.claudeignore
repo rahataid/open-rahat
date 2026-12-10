@@ -1,0 +1,29 @@
+# Dependencies
+
+node_modules/
+vendor/
+.venv/
+
+# Build outputs
+
+dist/
+build/
+.next/
+out/
+
+# Large data files
+
+*.sqlite
+*.db
+
+# Logs and temp files
+
+logs/
+*.log
+tmp/
+
+# IDE and OS files
+
+.DS_Store
+.idea/
+.vscode/

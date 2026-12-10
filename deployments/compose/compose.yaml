@@ -1,0 +1,78 @@
+# Local use only. Not a production configuration.
+# Default: the database. Profile "app": the database, migration, API and web.
+name: openrahat
+
+x-app: &app
+  profiles: [app]
+  init: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+
+services:
+  postgres:
+    image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    environment:
+      POSTGRES_USER: openrahat
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run "pnpm infra:up", or set POSTGRES_PASSWORD in deployments/compose/.env}
+      POSTGRES_DB: openrahat_dev
+    ports:
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'openrahat', '-d', 'openrahat_dev']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Applies the schema and the synthetic seed, then exits.
+  migrate:
+    <<: *app
+    build: { context: ../.., dockerfile: deployments/compose/Dockerfile, target: migrate }
+    # Shares the database's network, so the database is on 127.0.0.1 and the
+    # safeguard that refuses other hosts applies unchanged.
+    network_mode: 'service:postgres'
+    environment:
+      DATABASE_URL: postgresql://openrahat:${POSTGRES_PASSWORD}@127.0.0.1:5432/openrahat_dev
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *app
+    build: { context: ../.., dockerfile: deployments/compose/Dockerfile, target: api }
+    environment:
+      DATABASE_URL: postgresql://openrahat:${POSTGRES_PASSWORD}@postgres:5432/openrahat_dev
+      # Inside the container only; the published port below stays on this machine.
+      API_HOST: 0.0.0.0
+      API_PORT: '3001'
+    ports:
+      - '127.0.0.1:${API_PORT:-3001}:3001'
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/v1/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    <<: *app
+    build: { context: ../.., dockerfile: deployments/compose/Dockerfile, target: web }
+    ports:
+      - '127.0.0.1:${WEB_PORT:-3000}:3000'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  postgres-data:

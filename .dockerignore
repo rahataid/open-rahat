@@ -1,0 +1,19 @@
+# Allow-list: only what the images need. Secrets and internal notes never enter the build.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!nx.json
+!tsconfig.base.json
+!apps
+!packages
+**/node_modules
+**/dist
+**/.next
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.tsbuildinfo
+**/next-env.d.ts
+packages/database/src/generated

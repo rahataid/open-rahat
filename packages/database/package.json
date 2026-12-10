@@ -1,0 +1,44 @@
+{
+  "name": "@openrahat/database",
+  "version": "0.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "prisma",
+    "prisma.config.ts",
+    "src/guard.ts"
+  ],
+  "scripts": {
+    "generate": "CHECKPOINT_DISABLE=1 prisma generate",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint . --max-warnings=0",
+    "test:unit": "jest",
+    "db:migrate": "node --env-file-if-exists=../../deployments/compose/.env dist/cli.js migrate",
+    "db:seed": "node --env-file-if-exists=../../deployments/compose/.env dist/cli.js seed"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "catalog:",
+    "@prisma/client": "catalog:",
+    "pg": "catalog:"
+  },
+  "devDependencies": {
+    "@types/pg": "catalog:",
+    "prisma": "catalog:"
+  },
+  "nx": {
+    "tags": [
+      "type:lib",
+      "scope:engine"
+    ]
+  }
+}

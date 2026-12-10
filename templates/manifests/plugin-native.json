@@ -1,0 +1,28 @@
+{
+  "id": "rahat.fund-management",
+  "type": "plugin",
+  "version": "0.1.0",
+  "publisher": "rahat",
+  "license": "TBD",
+  "compatibility": {
+    "openrahat": "^0.1.0"
+  },
+  "runtime": {
+    "type": "native"
+  },
+  "dependencies": {},
+  "permissions": [
+    "projects:read",
+    "funds:read",
+    "funds:disbursement:request"
+  ],
+  "contributions": {
+    "routes": [
+      "/funds"
+    ],
+    "capabilities": [
+      "funds.getAvailableBudget",
+      "funds.requestDisbursement"
+    ]
+  }
+}
