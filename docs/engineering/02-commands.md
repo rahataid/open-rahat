@@ -4,6 +4,7 @@ Phase 0 implements these root package scripts. Until implemented they are specif
 
 | Command | Intended behavior |
 |---|---|
+| `python3 scripts/preflight.py` | read-only check before starting work: git branch/state, remote, `gh` install/auth/repo/labels, node/pnpm/docker versions; exit 1 on blockers (`--offline`, `--require-gh`) |
 | `python3 scripts/check-starter.py` | validate instruction archive now |
 | `pnpm install --frozen-lockfile` | reproducible install after scaffold |
 | `pnpm dev` | local web/api/worker with fake providers |

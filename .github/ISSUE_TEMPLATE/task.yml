@@ -1,0 +1,81 @@
+name: Task (backlog slice)
+description: One bounded vertical slice. Mirrors templates/TASK.md and docs/roadmap/BACKLOG.md.
+title: "[TASK] <ID> — <short title>"
+labels: ["type:task", "status:planned"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One issue = one focused PR (DEVELOPER_STRATEGY.md). Do not include secrets, keys or beneficiary PII.
+        Tasks are **PLANNED** until a developer approves scope; agents must not start unapproved tasks.
+  - type: input
+    id: task_id
+    attributes:
+      label: Task ID
+      description: Backlog ID such as P1-03. New tasks need a unique ID, dependency, acceptance and owner.
+      placeholder: P1-03
+    validations:
+      required: true
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Phase
+      options: ["P0 Scaffold", "P1 Core", "P2 Finance", "P3 Project plugins/workflows", "P4 Agents/MCP", "P5 Cloud", "P6 Community plugins/SDK", "P7 Hardening"]
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and non-goals
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and ADRs
+      description: Backlog task IDs and accepted ADRs this relies on. Flag any ADR this would contradict or need.
+      placeholder: "Depends on: P1-01. ADRs: ADR-003, ADR-004"
+    validations:
+      required: true
+  - type: textarea
+    id: paths
+    attributes:
+      label: Owned paths / possible conflicts
+      description: Paths this slice edits. Only one writer per path at a time.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria (Given / When / Then)
+      value: |
+        - Given ...
+          When ...
+          Then ...
+    validations:
+      required: true
+  - type: checkboxes
+    id: profiles
+    attributes:
+      label: Required verification profiles
+      description: "`base` always runs. Tick every other profile that applies (python3 scripts/verify.py --profile ...)."
+      options:
+        - label: base
+          required: true
+        - label: ui (any visible UI change - Playwright E2E, a11y, screenshots)
+        - label: finance (ledger, treasury, approvals, disbursement)
+        - label: agent (agents, MCP, model gateway)
+        - label: billing (cloud control plane)
+        - label: chain (smart contracts, signer/chain ports)
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks / approval checkpoints
+      description: Custody, license, production, external data, breaking contracts, dependency or security exceptions.
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety confirmation
+      options:
+        - label: No secrets, private keys or beneficiary PII in this issue
+          required: true
+        - label: No live funds, live chain transactions or production systems involved
+          required: true

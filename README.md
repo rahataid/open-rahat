@@ -11,8 +11,14 @@ An implementation blueprint and project-local Claude Code configuration, **not a
    claude --model sonnet --effort high --permission-mode plan
    ```
    On Anthropic's native API the `sonnet` alias currently resolves to Sonnet 5.5; third-party gateways can resolve differently. Verify `/model` and `/effort status`; choose the exact provider model if necessary. Project settings set `model: sonnet`, `effortLevel: high`. Do not bypass permissions. If unavailable, ask the developer rather than silently switch.
-5. Run `/rahat-start` or paste `START_PROMPT.md`. The first session produces a repository inventory, decision register and a bounded implementation plan. Review and authorize Phase 0 before switching out of Plan mode. Use `/rahat-next` for each approved task.
-6. For each change use `/rahat-verify`; for UI changes use `/rahat-ui-check`. Review evidence before acceptance. `/rahat-feedback` processes developer comments and `/rahat-handoff` makes work resumable.
+5. Before every work session, run the read-only preflight and fix any `[FAIL]` before starting:
+   ```sh
+   python3 scripts/preflight.py
+   ```
+   It checks the git branch and uncommitted changes, the `origin` remote, `gh` (installed, authenticated, repository access, Issues/Discussions enabled, issue-form labels), node/pnpm/docker versions and dependencies. `--offline` skips GitHub calls and `--require-gh` turns `gh` warnings into failures. It writes nothing and never prints credentials. Claude runs it itself in `/rahat-start`, `/rahat-next` and `/rahat-issue`.
+6. Run `/rahat-start` or paste `START_PROMPT.md`. The first session produces a repository inventory, decision register and a bounded implementation plan. Review and authorize Phase 0 before switching out of Plan mode. Use `/rahat-next` for each approved task.
+7. Work from an issue: ideas start in GitHub Discussions; a maintainer or `/rahat-issue` turns agreed scope into a **Task**, **Feedback** or **Bug** issue (forms in `.github/ISSUE_TEMPLATE/`; blank issues are disabled). One issue is one focused PR on a short-lived branch `feat/<task>-<slug>`, `fix/...` or `chore/...`, and the PR template (`Closes #<issue>`) lists the evidence. Claude drafts issues but only creates one after your explicit approval; creating an issue does not authorize implementation, and push/merge stay with the developer.
+8. For each change use `/rahat-verify`; for UI changes use `/rahat-ui-check`. Review evidence before acceptance. `/rahat-feedback` processes developer comments and `/rahat-handoff` makes work resumable.
 
 ## Directory guide
 | File | Purpose |
@@ -28,6 +34,8 @@ An implementation blueprint and project-local Claude Code configuration, **not a
 | scripts/ | Starter validator and executable quality-gate runner |
 | templates/ | Manifest examples, task/evidence templates, CI example |
 | STATUS.md | Resume cursor (initial state is not started) |
+| scripts/preflight.py | Read-only pre-work check: git, `gh`, toolchain |
+| .github/ | CI workflow, issue forms (task/feedback/bug), Discussions link, PR template |
 
 The root `apps/`, `packages/`, `plugins/` etc. are intentionally not scaffolded yet: Claude must inventory the target, select compatible pinned dependencies and generate actual code in Phase 0/1. Commands in the engineering docs are required future interfaces, not claims that the application already runs. The only immediately executable commands are starter checks and the verification runner's help/self-test. The CI workflow is a template until package scripts exist.
 

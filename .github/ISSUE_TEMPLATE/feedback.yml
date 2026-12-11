@@ -1,0 +1,37 @@
+name: Developer feedback
+description: Mirrors DEVELOPER_FEEDBACK.md. Direction, design or priority change for the delivery plan.
+title: "[FB] <short title>"
+labels: ["type:feedback", "status:open"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Feedback is acknowledged, assessed against tasks/ADRs/tests, then resolved (open → acknowledged → planned → implemented → verified → accepted).
+        Feedback cannot weaken security or finance gates to gain speed. No secrets or beneficiary data.
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior / design change
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why / examples / screenshots
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: ["low", "normal", "high", "blocking"]
+      default: 1
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Affected tasks, ADRs or docs
+      placeholder: "P2-02, ADR-005, docs/architecture/03-finance-blockchain.md"
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria

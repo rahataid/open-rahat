@@ -1,0 +1,50 @@
+name: Bug report
+description: Defect in existing behavior, with reproduction.
+title: "[BUG] <short title>"
+labels: ["type:bug", "status:needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use synthetic data only. **Security vulnerabilities go through a private advisory, not here.**
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction steps / failing command
+      description: Include the exact command and exit code where possible (e.g. `pnpm test:unit`). Redact secrets and PII.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options: ["core", "plugins", "finance/ledger", "chain/signer", "agents/MCP", "web UI", "cloud/billing", "CI/tooling", "docs"]
+    validations:
+      required: true
+  - type: checkboxes
+    id: impact
+    attributes:
+      label: Touches a protected boundary?
+      description: These need independent review and the matching verification profile.
+      options:
+        - label: Money movement, ledger or approvals
+        - label: Tenant isolation or authorization
+        - label: Key custody or signing
+        - label: Beneficiary data exposure
+  - type: input
+    id: version
+    attributes:
+      label: Commit / version
