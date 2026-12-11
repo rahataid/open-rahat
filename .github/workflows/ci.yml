@@ -1,8 +1,7 @@
-# Docker is the test environment. CI runs the same command a developer runs:
-#   python3 scripts/verify.py --task CI
-# which validates compose.yaml and executes `docker compose run --rm --build verify`, where the gates in
-# scripts/verify.config.json run. Toolchains live in the Dockerfile, not in this workflow. Deployment is
-# NOT part of this workflow.
+# CI runs the same command a developer runs:  python3 scripts/verify.py --task CI
+# Once the project has started (docker_required is true in scripts/verify.config.json) that command
+# validates compose.yaml and runs the gates in `docker compose run --rm --build verify`, so toolchains
+# live in the Dockerfile, not in this workflow. Deployment is NOT part of this workflow.
 name: CI
 
 on:
@@ -23,12 +22,12 @@ jobs:
           persist-credentials: false
       - name: Environment preflight
         run: python3 scripts/preflight.py --offline
-      - name: Verify in Docker
+      - name: Verify (in Docker once the project has started)
         env:
           LOCAL_UID: "1001"
           LOCAL_GID: "1001"
         run: python3 scripts/verify.py --task CI
-      - if: always()
+      - if: always() && hashFiles('compose.yaml') != ''
         name: Tear down compose services
         run: docker compose down --remove-orphans
       - if: always()

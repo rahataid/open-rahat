@@ -13,14 +13,14 @@ Layout follows the official [`.claude` directory reference](https://code.claude.
 | `.claude/agents/*.md` | yes | Subagents: architect, implementer, qa-engineer, ui-qa, security-reviewer |
 | `.claude/hooks/*.py` | yes | `session-start.py` (preflight into context) and `stop-reminder.py`, wired in `settings.json` |
 | `.claude/HANDOFF.md` | yes | Resume note for a stuck or interrupted task |
-| `Dockerfile`, `compose.yaml`, `.dockerignore` | yes | The Docker test environment (repo root); every change is reflected here |
+| `Dockerfile`, `compose.yaml`, `.dockerignore` | yes, once the project starts | The Docker environment for every service; created by the scaffold task (see `05-docker.md`) |
 | `~/.claude/projects/<project>/memory/MEMORY.md` | no | Auto memory index |
 
 Slash commands: `/dev-start`, `/dev-pull [#issue]`, `/dev-next [task|#issue]`, `/dev-verify [task]`, `/dev-ui-check [task]`, `/dev-feedback`, `/dev-handoff`, `/dev-issue [discussion|task ID|text]`, `/dev-review`. The `dev-` prefix avoids clashes with built-in commands such as `/feedback` and `/review`.
 
 ## How Claude detects tools and plugins
 1. **At every session start** the `SessionStart` hook runs `python3 scripts/preflight.py --brief --json` and adds the result to Claude's context: blockers, warnings, an active handoff, and each missing tool or plugin with its install command. It is advisory and never fails the session.
-2. **Tools** come from `.claude/requirements.json` plus the stack detected from project files (`package.json`, `.node-version`/`.nvmrc`, lockfiles, `go.mod`, `Cargo.toml`, Dockerfile/compose), with versions compared to the pinned ones.
+2. **Tools** come from `.claude/requirements.json` plus the stack detected from project files (`package.json`, `.node-version`/`.nvmrc`, lockfiles, `go.mod`, `Cargo.toml`, Dockerfile/compose, `docker_required`), with versions compared to the pinned ones.
 3. **Plugins** are every entry in `enabledPlugins` (settings.json or settings.local.json), checked with `claude plugin list --json`, falling back to `~/.claude/plugins/installed_plugins.json`. A plugin enabled in committed settings is not installed automatically: a teammate must run `claude plugin marketplace add <repo>` and `claude plugin install <name>@<marketplace> --scope project` (or `/plugin install` inside Claude Code), then `/reload-plugins`. `check-starter.py` fails if an enabled plugin's marketplace is not declared in `extraKnownMarketplaces`.
 4. **Installing is always the developer's call.** Claude asks which missing items to install and runs only the approved command; `preflight.py --ask` does the same with a y/N per tool in a terminal. Nothing is installed silently or with sudo.
 

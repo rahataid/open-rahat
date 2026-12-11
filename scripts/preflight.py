@@ -11,7 +11,7 @@ What is checked
   plugins  every plugin enabled in .claude/settings.json or settings.local.json
            (`claude plugin list --json`, falling back to ~/.claude/plugins/installed_plugins.json)
   git/gh   branch, uncommitted changes, remote, gh install/auth/repo/labels
-  project  STATUS.md, strategy, feedback, Dockerfile/compose.yaml, active .claude/HANDOFF.md
+  project  STATUS.md, strategy, feedback, Docker files once docker_required, active .claude/HANDOFF.md
 
   python3 scripts/preflight.py              # full check; gh calls reach GitHub
   python3 scripts/preflight.py --offline    # skip gh calls that reach GitHub
@@ -79,6 +79,10 @@ def brew(pkg):
 
 # ---------------------------------------------------------------- tools
 
+def docker_required():
+    return bool(read_json("scripts/verify.config.json").get("docker_required"))
+
+
 def detect_stack():
     """Tool specs inferred from project files, so a new project needs no extra configuration."""
     f = lambda n: (root / n).is_file()
@@ -111,8 +115,8 @@ def detect_stack():
         tools.append({"name": "go", "check": ["go", "version"], "level": "required", "brew": "go", "hint": "https://go.dev/dl/"})
     if f("Cargo.toml"):
         tools.append({"name": "cargo", "check": ["cargo", "--version"], "level": "required", "hint": "install Rust via https://rustup.rs"})
-    if any(f(n) for n in ("Dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml")) or (root / ".devcontainer").is_dir():
-        tools.append({"name": "docker", "check": ["docker", "--version"], "level": "recommended", "daemon": True,
+    if docker_required() or any(f(n) for n in ("Dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml")) or (root / ".devcontainer").is_dir():
+        tools.append({"name": "docker", "check": ["docker", "--version"], "level": "required" if docker_required() else "recommended", "daemon": True,
                       "hint": "install Docker Desktop: https://docs.docker.com/get-docker/"})
     return tools
 
@@ -264,9 +268,12 @@ def check_project_files(brief):
     for p in ("CLAUDE.md", "STATUS.md", "DEVELOPER_STRATEGY.md", "DEVELOPER_FEEDBACK.md"):
         if not (root / p).is_file():
             add("FAIL", f"missing {p}")
-    for p in ("Dockerfile", "compose.yaml", ".dockerignore"):
-        if not (root / p).is_file():
-            add("FAIL", f"missing {p}: every change must be reflected in Docker files and tested with docker compose")
+    if docker_required():
+        for p in ("Dockerfile", "compose.yaml", ".dockerignore"):
+            if not (root / p).is_file():
+                add("FAIL", f"missing {p}: docker_required is true, so every change must be reflected in Docker files and tested with docker compose")
+    else:
+        add("OK", "Docker not required yet (docker_required is false in scripts/verify.config.json); it switches on when the project starts")
     cfg = root / ".github/ISSUE_TEMPLATE/config.yml"
     if cfg.is_file() and "<org>/<repo>" in cfg.read_text():
         add("WARN", ".github/ISSUE_TEMPLATE/config.yml still contains <org>/<repo> placeholders")

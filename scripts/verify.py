@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Run the project's quality gates in Docker and retain evidence. Fails closed: a profile with
-no commands, a command that cannot run, or a run outside Docker is BLOCKED, never PASS.
+"""Run the project's quality gates and retain evidence. Fails closed: a profile with no
+commands, a command that cannot run, or (once the project has started) a run outside Docker is
+BLOCKED, never PASS.
 
-Docker is the test environment. On the host this script validates compose.yaml and runs
-`docker compose run --rm --build verify`, which re-runs this script inside the container
-(VERIFY_IN_CONTAINER=1) where the gates execute. Gates come from scripts/verify.config.json
+Docker is the test environment once the project starts (docker_required in verify.config.json).
+Then, on the host, this script validates compose.yaml and runs `docker compose run --rm --build
+verify`, which re-runs this script inside the container (VERIFY_IN_CONTAINER=1) where the gates
+execute. Until then the gates run directly on the host. Gates come from scripts/verify.config.json
 (profiles -> list of {name, cmd}) plus, when autodetect_node_scripts is true, package.json
 scripts lint/typecheck/test/build via the detected package manager. Logs and report.json go to
-.artifacts/verification/<task>/<run>/. --host-only skips Docker for quick local loops; such a
-run can never PASS.
+.artifacts/verification/<task>/<run>/. --host-only skips Docker for quick local loops; once Docker is
+required such a run can never PASS.
 """
 import argparse, datetime, hashlib, json, os, pathlib, re, shutil, subprocess, sys
 
@@ -116,7 +118,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--task", help="Task or issue ID (e.g. TASK-12 or CI)")
     p.add_argument("--profile", action="append", help=f"Repeat for several; base always runs. Configured: {', '.join(config.get('profiles', {})) or 'none'}, full")
-    p.add_argument("--host-only", action="store_true", help="skip Docker (quick loop); the run is recorded as BLOCKED, never PASS")
+    p.add_argument("--host-only", action="store_true", help="skip Docker (quick loop); once docker_required is true the run is BLOCKED, never PASS")
     p.add_argument("--self-test", action="store_true", help="Verify profile selection only")
     args = p.parse_args()
     if args.self_test:
@@ -127,13 +129,16 @@ def main():
     if unknown:
         p.error(f"unknown profile(s): {', '.join(unknown)}")
     has_compose = (ROOT / "compose.yaml").is_file()
+    required = bool(config.get("docker_required"))
     if IN_CONTAINER:
         environment, reason = "container", None
     elif has_compose and not args.host_only:
         environment, reason = "docker", None
-    else:
+    elif required:
         environment = "host"
-        reason = "--host-only run is not accepted evidence" if args.host_only else "compose.yaml is missing: every change must be tested in Docker"
+        reason = "--host-only run is not accepted evidence" if args.host_only else "docker_required is true but compose.yaml is missing: every change must be tested in Docker"
+    else:
+        environment, reason = "host", None  # project not started: setup checks run on the host
     if environment == "docker":
         checks, empty = docker_checks(args.task, args.profile), []
     else:

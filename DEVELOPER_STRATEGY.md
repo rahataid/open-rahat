@@ -9,9 +9,9 @@ Agents propose edits here; they do not overwrite it. Replace each TODO, or write
 | Repository layout | TODO | single repo; split only when a boundary is proven |
 | Git | TODO | protected `main`; short-lived `feat/<task>-<slug>`, `fix/...`, `chore/...`; one issue per focused PR; no push, merge or deploy without developer authorization |
 | Commits | TODO | Conventional Commits |
-| Docker | TODO | every change is reflected in `Dockerfile`, `compose.yaml` and `.dockerignore`, and tested with `docker compose` (the `verify` service); no host-only evidence |
+| Docker | TODO | none until the project starts; the scaffold task then adds `Dockerfile`, `compose.yaml` (`verify` service plus app services with healthchecks) and `.dockerignore` and sets `docker_required` true; after that every service runs through Docker only and every change is tested with `docker compose` |
 | Testing | TODO | tests first for business logic; real browser E2E for UI; gates defined in `scripts/verify.config.json` |
-| CI/CD | TODO | CI runs `scripts/verify.py` (which runs the gates in Docker); deployment is a separate, approved workflow |
+| CI/CD | TODO | CI runs `scripts/verify.py` (in Docker once the project has started); deployment is a separate, approved workflow |
 | Security and data | TODO | no secrets or personal data in repo, logs, fixtures or prompts; dependency audit triaged, never auto-suppressed |
 | Agent autonomy | TODO | agents implement approved slices and verify them; they stop at high-impact decisions and never self-approve |
 | Metrics | TODO | time from approved issue to verified PR, review rework, escaped regressions, flaky-test rate, CI time |

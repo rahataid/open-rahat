@@ -10,7 +10,7 @@ required = [
     ".claude/hooks/session-start.py", ".claude/hooks/stop-reminder.py",
     "scripts/preflight.py", "scripts/verify.py", "scripts/verify.config.json",
     ".github/workflows/ci.yml", ".github/pull_request_template.md", ".github/labels.json",
-    "Dockerfile", "compose.yaml", ".dockerignore", "scripts/gh-labels.py",
+    "scripts/gh-labels.py",
 ]
 errors = [f"Missing {p}" for p in required if not (root / p).is_file()]
 generated = {"node_modules", ".nx", ".next", "dist", ".artifacts", ".git", ".venv", "venv", "__pycache__"}
@@ -64,6 +64,14 @@ if settings.is_file():
     except ValueError:
         pass  # already reported above
 
+try:
+    docker_required = bool(json.loads((root / "scripts/verify.config.json").read_text()).get("docker_required"))
+except (OSError, ValueError):
+    docker_required = False
+if docker_required:
+    for p in ("Dockerfile", "compose.yaml", ".dockerignore"):
+        if not (root / p).is_file():
+            errors.append(f"Missing {p} (docker_required is true in scripts/verify.config.json)")
 compose = root / "compose.yaml"
 if compose.is_file() and not re.search(r"^  verify:\s*$", compose.read_text(), re.M):
     errors.append("compose.yaml must define a `verify` service (the Docker test environment)")

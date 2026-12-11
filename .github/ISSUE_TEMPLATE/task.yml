@@ -54,7 +54,7 @@ body:
     id: docker
     attributes:
       label: Docker impact
-      description: Dockerfile, compose.yaml, services, healthchecks and env vars this change adds or alters, and how it is tested with docker compose.
+      description: "Once the project has started: Dockerfile, compose.yaml, services, healthchecks and env vars this change adds or alters, and how it is tested with docker compose. Before that, write None."
       placeholder: "None / adds service `api` with a healthcheck; tested by `python3 scripts/verify.py --task T-003`"
     validations:
       required: true
