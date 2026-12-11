@@ -1,6 +1,6 @@
 # Handoff
 
-Written by `/rahat-handoff` when a task is stuck, blocked or a session is ending; read by `/rahat-start`, `/rahat-next` and `python3 scripts/preflight.py`. Overwrite it for each handoff (history lives in git and STATUS.md). Set Status to `NONE` once the work is resumed and finished. No secrets, keys or beneficiary data.
+Written by `/dev-handoff` when a task is stuck, blocked or a session is ending; read by `/dev-start`, `/dev-next` and `python3 scripts/preflight.py`. Overwrite it for each handoff (history lives in git and STATUS.md). Set Status to `NONE` once the work is resumed and finished. No secrets, keys or personal data.
 
 - Status: NONE
 - Written: -

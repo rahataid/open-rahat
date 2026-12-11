@@ -1,9 +1,0 @@
-# Rahat Cloud commercial control plane
-
-Separate service/repository or strictly isolated private workspace (owner decision). OpenRahat public engine exposes an entitlement interface, provisioning contract and minimal usage event schema; local policy implementation works without cloud. Cloud owns account-to-tenant mapping, plan catalog, subscription lifecycle, invoicing/tax/refund, metering, provisioning, backups, deployment version and operational support. Provider adapter for commercial payment processor. Never commingle subscription revenue with aid funds, ledgers, credentials or custody. Cloud operations cannot access customer data by default; audited break-glass only under contract.
-
-## Lifecycle
-Trial/active/past due/grace/restricted/canceled as explicit state machine. Billing webhooks authenticate signature, deduplicate, handle order and replay, reconcile with processor. Entitlement snapshots scoped/signed/versioned, cached with defined expiry. Billing failure must not freeze aid funds, prevent authorized exit/withdrawal, erase records or stop safe reconciliation; grace and export policies require owner approval. Limit new commercial resources safely; no surprise charges.
-
-## Tenant deployment
-Initially shared control plane, isolated workload, DB credentials, queues/storage/secrets per tenant; identity mapping explicit. Dedicated deployment option later. Shared data plane only after reviewed isolation ADR and tests. Provisioning idempotent with failure recovery, health verification, backup/restore and removal approval. Cloud receives tenant ID + metric + quantity + period + event ID, no beneficiary data, transaction payloads or model prompts. SaaS invoices and aid ledgers completely separate. Pricing and commercial license pending. AI usage can meter model/agent consumption with budgets; BYOK/local self-host optional. Cloud cannot override finance policy.

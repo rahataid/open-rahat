@@ -1,6 +1,6 @@
 # Continuous developer feedback
 
-Developer: add feedback below or send it in Claude Code chat. Feedback is checked at session start, before task implementation, before verification, and at checkpoints. A new instruction can interrupt the current task; preserve work, re-plan, invalidate stale evidence and rerun tests. Never silently discard a developer comment.
+Developer: add feedback below or send it in the Claude Code chat. Feedback is checked at session start, before implementation, before verification, and at checkpoints. A new instruction can interrupt the current task; preserve work, re-plan, invalidate stale evidence and rerun tests. Never silently discard a developer comment.
 
 | ID | Date / author | Scope / feedback | Priority | Status | Resolution / evidence |
 |---|---|---|---|---|---|
@@ -18,4 +18,4 @@ States: open → acknowledged → planned → implemented → verified → accep
 - Verification commands and evidence:
 - Developer decision: accept / revise / defer
 
-Developer may change architecture, coding strategy and priorities at any point. Agent flags conflicts with approved ADRs and proposes a superseding ADR. It must not weaken security gates to satisfy speed requests. Never store secrets or personal beneficiary data here.
+Developer may change architecture, coding strategy and priorities at any point. The agent flags conflicts with approved ADRs and proposes a superseding ADR. It must not weaken security or quality gates to satisfy speed requests. Never store secrets or personal data here.

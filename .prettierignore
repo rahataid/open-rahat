@@ -1,4 +1,0 @@
-dist/
-.next/
-next-env.d.ts
-packages/database/src/generated/

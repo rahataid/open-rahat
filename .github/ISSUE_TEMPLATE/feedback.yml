@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Feedback is acknowledged, assessed against tasks/ADRs/tests, then resolved (open → acknowledged → planned → implemented → verified → accepted).
-        Feedback cannot weaken security or finance gates to gain speed. No secrets or beneficiary data.
+        Feedback cannot weaken security or quality gates to gain speed. No secrets or personal data.
   - type: textarea
     id: expected
     attributes:
@@ -30,7 +30,7 @@ body:
     id: scope
     attributes:
       label: Affected tasks, ADRs or docs
-      placeholder: "P2-02, ADR-005, docs/architecture/03-finance-blockchain.md"
+      placeholder: "T-003, ADR-002, docs/engineering/02-testing.md"
   - type: textarea
     id: acceptance
     attributes:

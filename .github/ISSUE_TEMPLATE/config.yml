@@ -7,4 +7,4 @@ contact_links:
     about: Open-ended ideas, questions and architecture talk belong in Discussions. A maintainer promotes it to a task issue once scope and acceptance are agreed.
   - name: Security vulnerability
     url: https://github.com/<org>/<repo>/security/advisories/new
-    about: Report privately. Never put exploit details, keys, or beneficiary data in a public issue.
+    about: Report privately. Never put exploit details, keys, or personal data in a public issue.

@@ -1,25 +1,31 @@
 #!/usr/bin/env python3
 """Read-only preflight: run before starting work on a task.
 
-Checks the local toolchain, git state and the GitHub CLI / repository setup that the
-issue workflow (.github/ISSUE_TEMPLATE, /rahat-issue) relies on. It never writes,
-installs, pushes or prints credentials. Exit 1 only on blockers (FAIL); WARN is advisory.
+Detects what this project needs and what is missing, then lists each gap with the
+install command. It never writes, installs, pushes or prints credentials unless you
+pass --ask and answer y. Exit 1 only on blockers (FAIL); WARN is advisory.
 
-  python3 scripts/preflight.py              # full check, uses the network via gh
+What is checked
+  tools    .claude/requirements.json (git, python3, gh, ...) plus the stack detected from
+           project files: node/.nvmrc/package.json, pnpm/yarn/npm, uv/poetry, go, cargo, docker
+  plugins  every plugin enabled in .claude/settings.json or settings.local.json
+           (`claude plugin list --json`, falling back to ~/.claude/plugins/installed_plugins.json)
+  git/gh   branch, uncommitted changes, remote, gh install/auth/repo/labels
+  project  STATUS.md, strategy, feedback, active .claude/HANDOFF.md
+
+  python3 scripts/preflight.py              # full check; gh calls reach GitHub
   python3 scripts/preflight.py --offline    # skip gh calls that reach GitHub
-  python3 scripts/preflight.py --require-gh # treat gh problems as FAIL, not WARN
-  python3 scripts/preflight.py --ask        # in a terminal, offer to install missing tools (y/N each)
-
-Missing tools and plugins are listed under "Missing" with the exact install command. Nothing
-is ever installed without an explicit yes: Claude must ask the developer first, and --ask
-prompts per tool and refuses to run without a terminal.
+  python3 scripts/preflight.py --brief      # fast: offline, no docker/plugin CLI calls (SessionStart hook)
+  python3 scripts/preflight.py --json       # machine-readable result
+  python3 scripts/preflight.py --require-gh # gh problems are FAIL, not WARN
+  python3 scripts/preflight.py --ask        # in a terminal, offer y/N per missing tool or plugin
 """
 import argparse, json, os, pathlib, re, shlex, shutil, subprocess, sys
 
 root = pathlib.Path(__file__).resolve().parents[1]
 REQUIRED_LABELS = ["type:task", "type:feedback", "type:bug", "status:planned", "status:open", "status:needs-triage"]
 results = []  # (level, message)
-missing = []  # dicts: name, level (required|recommended), what, hint, cmd (argv list or None)
+missing = []  # name, level (required|recommended), what, hint, cmds: list of (argv, optional)
 BREW = shutil.which("brew")
 
 
@@ -39,12 +45,169 @@ def run(cmd, timeout=20):
 
 
 def ver(s):
-    m = re.search(r"(\d+)\.(\d+)\.(\d+)", s or "")
-    return tuple(int(x) for x in m.groups()) if m else None
+    m = re.search(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?", s or "")
+    return tuple(int(x or 0) for x in m.groups()) if m else None
 
+
+def vstr(v):
+    return ".".join(map(str, v))
+
+
+def read_json(rel):
+    p = root / rel
+    if not p.is_file():
+        return {}
+    try:
+        return json.loads(p.read_text())
+    except ValueError:
+        add("WARN", f"{rel} is not valid JSON; ignored")
+        return {}
+
+
+def need(name, level, what, hint, cmds=None):
+    """Record a missing tool. cmds are fixed, reviewed install commands, only run after a y."""
+    missing.append({"name": name, "level": level, "what": what, "hint": hint, "cmds": cmds or []})
+    add("FAIL" if level == "required" else "WARN", f"{name} missing: {what}")
+
+
+def brew(pkg):
+    return [(["brew", "install", pkg], False)] if BREW and pkg else None
+
+
+# ---------------------------------------------------------------- tools
+
+def detect_stack():
+    """Tool specs inferred from project files, so a new project needs no extra configuration."""
+    f = lambda n: (root / n).is_file()
+    tools = []
+    pkg = read_json("package.json") if f("package.json") else None
+    if pkg is not None or f(".node-version") or f(".nvmrc"):
+        want, pinned = None, False
+        for n in (".node-version", ".nvmrc"):
+            if f(n) and ver((root / n).read_text()):
+                want, pinned = vstr(ver((root / n).read_text())), True
+                break
+        if want is None and pkg:
+            m = re.search(r">=\s*(\d+(?:\.\d+){0,2})", (pkg.get("engines") or {}).get("node", ""))
+            want = m.group(1) if m else None
+        w = want or "LTS"
+        tools.append({"name": "node", "check": ["node", "--version"], "level": "required", "min_version": want, "same_major": pinned,
+                      "hint": f"install Node {w} with your version manager (nvm install {w}, fnm install {w} or volta install node@{w})"})
+        pm = (pkg or {}).get("packageManager", "")
+        name = pm.split("@")[0] if pm else ("pnpm" if f("pnpm-lock.yaml") else "yarn" if f("yarn.lock") else "npm" if f("package-lock.json") else None)
+        if name in ("pnpm", "yarn"):
+            cmds = [(["corepack", "enable", name], False)] if shutil.which("corepack") else None
+            tools.append({"name": name, "check": [name, "--version"], "level": "required", "exact": pm.split("@")[1] if "@" in pm else None,
+                          "hint": f"corepack enable {name} (ships with Node)", "cmds": cmds})
+        if pkg is not None and not (root / "node_modules").is_dir():
+            add("WARN", f"dependencies not installed: run `{name or 'npm'} install`")
+    for lock, tool in (("uv.lock", "uv"), ("poetry.lock", "poetry")):
+        if f(lock):
+            tools.append({"name": tool, "check": [tool, "--version"], "level": "required", "hint": f"install {tool} (see its docs)"})
+    if f("go.mod"):
+        tools.append({"name": "go", "check": ["go", "version"], "level": "required", "brew": "go", "hint": "https://go.dev/dl/"})
+    if f("Cargo.toml"):
+        tools.append({"name": "cargo", "check": ["cargo", "--version"], "level": "required", "hint": "install Rust via https://rustup.rs"})
+    if any(f(n) for n in ("Dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml")) or (root / ".devcontainer").is_dir():
+        tools.append({"name": "docker", "check": ["docker", "--version"], "level": "recommended", "daemon": True,
+                      "hint": "install Docker Desktop: https://docs.docker.com/get-docker/"})
+    return tools
+
+
+def check_tools(brief, require_gh):
+    specs = read_json(".claude/requirements.json").get("tools", []) + detect_stack()
+    seen = set()
+    for t in specs:
+        name = t["name"]
+        if name in seen:
+            continue
+        seen.add(name)
+        level = "required" if (name == "gh" and require_gh) else t.get("level", "recommended")
+        cmds = t.get("cmds") or brew(t.get("brew"))
+        code, out = run(t["check"])
+        if code is None:
+            need(name, level, t.get("hint", "install it"), t.get("hint", "install it"), cmds)
+            continue
+        if code != 0:
+            add("FAIL" if level == "required" else "WARN", f"{name}: `{' '.join(t['check'])}` failed")
+            continue
+        have, want, exact = ver(out), ver(t.get("min_version") or ""), ver(t.get("exact") or "")
+        if want and have and (have < want or (t.get("same_major") and have[0] != want[0])):
+            add("FAIL" if level == "required" else "WARN", f"{name} {vstr(have)} does not satisfy {vstr(want)}" + (" (same major, not older)" if t.get("same_major") else ""))
+            missing.append({"name": f"{name} {vstr(want)}", "level": level, "what": "outdated", "hint": t.get("hint", "upgrade it"), "cmds": []})
+        elif exact and have and have != exact:
+            add("WARN", f"{name} {vstr(have)} differs from the pinned {vstr(exact)}")
+        else:
+            add("OK", f"{name} {vstr(have) if have else 'found'}")
+        if t.get("daemon") and not brief:
+            c, _ = run([name, "info"], timeout=15)
+            add("OK" if c == 0 else "WARN", f"{name} daemon reachable" if c == 0 else f"{name} is installed but its daemon is not reachable: start it")
+
+
+# ---------------------------------------------------------------- plugins
+
+def plugin_sources():
+    wanted, marketplaces = set(), {}
+    for rel in (".claude/settings.json", ".claude/settings.local.json"):
+        s = read_json(rel)
+        wanted |= {k for k, v in (s.get("enabledPlugins") or {}).items() if v}
+        marketplaces.update(s.get("extraKnownMarketplaces") or {})
+    return wanted, marketplaces
+
+
+def applies_here(e):
+    """An install counts only for user-wide scopes, or for project/local scopes recorded for THIS repository path."""
+    if e.get("scope") in ("user", "managed", "session", "synced"):
+        return True
+    pp = e.get("projectPath")
+    return pp is None or os.path.realpath(pp) == os.path.realpath(root)
+
+
+def installed_plugins(brief):
+    """Set of plugin ids installed and applicable to this project, or None if unknowable."""
+    if not brief and shutil.which("claude"):
+        code, out = run(["claude", "plugin", "list", "--json"], timeout=30)
+        if code == 0:
+            try:
+                return {e["id"] for e in json.loads(out) if e.get("enabled", True) is not False and applies_here(e)}
+            except (ValueError, KeyError, TypeError):
+                pass
+    home = pathlib.Path(os.environ.get("CLAUDE_CONFIG_DIR") or pathlib.Path.home() / ".claude")
+    rec = home / "plugins" / "installed_plugins.json"
+    try:
+        data = json.loads(rec.read_text()).get("plugins", {}) if rec.is_file() else {}
+    except ValueError:
+        return None
+    return {k for k, v in data.items() if any(applies_here(e) for e in v)}
+
+
+def check_plugins(brief):
+    wanted, marketplaces = plugin_sources()
+    if not wanted:
+        return
+    have = installed_plugins(brief)
+    if have is None:
+        add("WARN", "plugin install record unreadable; plugin check skipped")
+        return
+    for name in sorted(wanted):
+        if name in have:
+            add("OK", f"plugin {name} installed")
+            continue
+        mp = name.split("@")[-1]
+        src = (marketplaces.get(mp) or {}).get("source") or {}
+        repo = src.get("repo") if src.get("source") == "github" else src.get("url")
+        slash = f"/plugin marketplace add {repo} then /plugin install {name}" if repo else f"/plugin install {name}"
+        cmds = None
+        if shutil.which("claude") and repo:
+            cmds = [(["claude", "plugin", "marketplace", "add", repo], True), (["claude", "plugin", "install", name, "--scope", "project"], False)]
+        need(f"plugin {name}", "recommended", "enabled in .claude settings but not installed",
+             f"in a terminal: claude plugin install {name} --scope project (add the marketplace first if needed); in Claude Code: {slash}", cmds)
+
+
+# ---------------------------------------------------------------- git, gh, project
 
 def check_git():
-    code, out = run(["git", "rev-parse", "--is-inside-work-tree"])
+    code, _ = run(["git", "rev-parse", "--is-inside-work-tree"])
     if code != 0:
         add("FAIL", "not inside a git repository")
         return None
@@ -63,20 +226,14 @@ def check_git():
     if not m:
         add("WARN", "origin is not a github.com remote; gh checks skipped")
         return None
-    slug = f"{m.group(1)}/{m.group(2)}"
-    add("OK", f"remote origin: {slug}")
-    return slug
+    add("OK", f"remote origin: {m.group(1)}/{m.group(2)}")
+    return f"{m.group(1)}/{m.group(2)}"
 
 
 def check_gh(slug, offline, level):
-    if not shutil.which("gh"):
-        need("gh", "required" if level == "FAIL" else "recommended", "GitHub CLI for the issue/PR workflow",
-             "install the GitHub CLI: https://cli.github.com (macOS: brew install gh)", brew("gh"))
-        return
-    _, v = run(["gh", "--version"])
-    add("OK", f"gh installed: {v.splitlines()[0] if v else 'unknown version'}")
-    if offline:
-        add("WARN", "--offline: skipped gh auth, repository and label checks")
+    if not shutil.which("gh") or offline:
+        if offline and shutil.which("gh"):
+            add("OK", "offline: gh auth, repository and label checks skipped")
         return
     code, _ = run(["gh", "auth", "status", "--active"])  # output discarded: never echo token lines
     if code != 0:
@@ -92,128 +249,18 @@ def check_gh(slug, offline, level):
         return
     info = json.loads(out)
     add("OK" if info.get("hasIssuesEnabled") else level, "Issues enabled" if info.get("hasIssuesEnabled") else "Issues are disabled on the repository")
-    add("OK" if info.get("hasDiscussionsEnabled") else "WARN", "Discussions enabled" if info.get("hasDiscussionsEnabled") else "Discussions are disabled (config.yml links to them)")
-    add("OK", f"viewer permission: {info.get('viewerPermission')}")
+    add("OK" if info.get("hasDiscussionsEnabled") else "WARN", "Discussions enabled" if info.get("hasDiscussionsEnabled") else "Discussions are disabled (issue config links to them)")
     code, out = run(["gh", "label", "list", "--repo", slug, "--limit", "200", "--json", "name"])
     if code == 0:
         have = {l["name"] for l in json.loads(out)}
-        missing = [l for l in REQUIRED_LABELS if l not in have]
-        add("WARN" if missing else "OK", f"missing labels used by issue forms: {', '.join(missing)}" if missing else "issue-form labels exist")
+        miss = [l for l in REQUIRED_LABELS if l not in have]
+        add("WARN" if miss else "OK", f"missing labels used by issue forms: {', '.join(miss)}" if miss else "issue-form labels exist")
 
 
-def need(name, level, what, hint, cmd=None):
-    """Record a missing tool. cmd is only offered when it is a fixed, reviewed install command."""
-    missing.append({"name": name, "level": level, "what": what, "hint": hint, "cmd": cmd})
-    add("FAIL" if level == "required" else "WARN", f"{name} not found: {what}")
-
-
-def brew(pkg):
-    return ["brew", "install", pkg] if BREW else None
-
-
-def check_tooling():
-    nv = root / ".node-version"
-    want = ver(nv.read_text()) if nv.is_file() else None
-    wants = ".".join(map(str, want)) if want else "the pinned version"
-    code, out = run(["git", "--version"])
-    if code != 0:
-        need("git", "required", "version control", "install git (macOS: brew install git)", brew("git"))
-    code, out = run(["node", "--version"])
-    have = ver(out) if code == 0 else None
-    node_hint = f"install Node {wants} with your version manager (nvm install {wants}, fnm install {wants} or volta install node@{wants})"
-    if have is None:
-        need("node", "required", f"Node {wants} (.node-version)", node_hint)
-    elif want and (have[0] != want[0] or have < want):
-        add("FAIL", f"node {'.'.join(map(str, have))} does not satisfy .node-version {wants} (same major, not older)")
-        missing.append({"name": f"node {wants}", "level": "required", "what": "outdated Node", "hint": node_hint, "cmd": None})
-    else:
-        add("OK", f"node {'.'.join(map(str, have))}")
-    pj = root / "package.json"
-    pm = json.loads(pj.read_text()).get("packageManager", "") if pj.is_file() else ""
-    code, out = run(["pnpm", "--version"])
-    if code != 0:
-        need("pnpm", "required", f"package manager ({pm or 'see packageManager'})", "corepack enable pnpm (ships with Node)", ["corepack", "enable", "pnpm"] if shutil.which("corepack") else None)
-    elif pm.startswith("pnpm@") and ver(out) != ver(pm):
-        add("WARN", f"pnpm {out} differs from packageManager {pm}")
-    else:
-        add("OK", f"pnpm {out}")
-    code, out = run(["python3", "--version"])
-    if code != 0:
-        need("python3", "required", "runs scripts/ (preflight, verify, check-starter)", "install Python 3 (macOS: brew install python)", brew("python"))
-    else:
-        add("OK", out)
-    code, _ = run(["docker", "info"], timeout=15)
-    if code is None:
-        need("docker", "recommended", "infra:up and test:integration need it", "install Docker Desktop: https://docs.docker.com/get-docker/")
-    elif code != 0:
-        add("WARN", "docker is installed but the daemon is not reachable: start Docker Desktop")
-    else:
-        add("OK", "docker daemon reachable")
-    add("OK" if (root / "node_modules").is_dir() else "WARN",
-        "node_modules present" if (root / "node_modules").is_dir() else "dependencies not installed: pnpm install --frozen-lockfile")
-
-
-def enabled_plugins():
-    names = set()
-    for f in (".claude/settings.json", ".claude/settings.local.json"):
-        p = root / f
-        if p.is_file():
-            try:
-                names |= {k for k, v in json.loads(p.read_text()).get("enabledPlugins", {}).items() if v}
-            except ValueError:
-                add("WARN", f"{f} is not valid JSON; plugin check skipped")
-    return names
-
-
-def check_plugins():
-    wanted = enabled_plugins()
-    if not wanted:
-        return
-    home = pathlib.Path(os.environ.get("CLAUDE_CONFIG_DIR") or pathlib.Path.home() / ".claude")
-    rec = home / "plugins" / "installed_plugins.json"
-    try:
-        installed = json.loads(rec.read_text()).get("plugins", {}) if rec.is_file() else {}
-    except ValueError:
-        installed = {}
-    for name in sorted(wanted):
-        entries = installed.get(name, [])
-        ok = any(e.get("scope") in ("user", "project") or e.get("projectPath") == str(root) for e in entries)
-        if ok:
-            add("OK", f"plugin {name} installed")
-            continue
-        mp = name.split("@")[-1]
-        settings = {}
-        for f in (".claude/settings.json", ".claude/settings.local.json"):
-            fp = root / f
-            if fp.is_file():
-                settings.update(json.loads(fp.read_text()).get("extraKnownMarketplaces", {}))
-        src = settings.get(mp, {}).get("source", {}).get("repo")
-        hint = (f"in Claude Code run `/plugin marketplace add {src}` then `/plugin install {name}`" if src
-                else f"in Claude Code run `/plugin install {name}`")
-        need(f"plugin {name}", "recommended", "enabled in .claude settings but not installed", hint)
-
-
-def offer_installs():
-    todo = [m for m in missing if m["cmd"]]
-    if not todo:
-        return
-    if not sys.stdin.isatty():
-        print("\n--ask needs an interactive terminal; nothing installed.")
-        return
-    print("\nInstall missing tools (each needs an explicit y):")
-    for m in todo:
-        if input(f"  Run `{shlex.join(m['cmd'])}` to install {m['name']}? [y/N] ").strip().lower() == "y":
-            rc = subprocess.run(m["cmd"], cwd=root).returncode
-            print(f"  -> exit {rc}")
-        else:
-            print("  -> skipped")
-    print("Re-run `python3 scripts/preflight.py` to confirm.")
-
-
-def check_project_files():
-    for p in ["STATUS.md", "DEVELOPER_STRATEGY.md", "DEVELOPER_FEEDBACK.md", "docs/roadmap/BACKLOG.md", ".github/ISSUE_TEMPLATE/config.yml", ".github/pull_request_template.md"]:
+def check_project_files(brief):
+    for p in ("CLAUDE.md", "STATUS.md", "DEVELOPER_STRATEGY.md", "DEVELOPER_FEEDBACK.md"):
         if not (root / p).is_file():
-            add("FAIL" if p in ("STATUS.md", "DEVELOPER_STRATEGY.md", "DEVELOPER_FEEDBACK.md", "docs/roadmap/BACKLOG.md") else "WARN", f"missing {p}")
+            add("FAIL", f"missing {p}")
     cfg = root / ".github/ISSUE_TEMPLATE/config.yml"
     if cfg.is_file() and "<org>/<repo>" in cfg.read_text():
         add("WARN", ".github/ISSUE_TEMPLATE/config.yml still contains <org>/<repo> placeholders")
@@ -224,28 +271,59 @@ def check_project_files():
             add("WARN", "active handoff in .claude/HANDOFF.md: read it and resume that task before starting new work")
     else:
         add("WARN", "missing .claude/HANDOFF.md")
-    add("OK", "reminder: read DEVELOPER_FEEDBACK.md and STATUS.md, and check for an approved issue/backlog task before editing")
+    if not brief:
+        add("OK", "reminder: read DEVELOPER_FEEDBACK.md and STATUS.md, and confirm an approved issue/backlog task before editing")
+
+
+# ---------------------------------------------------------------- install offer, main
+
+def offer_installs():
+    todo = [m for m in missing if m["cmds"]]
+    if not todo:
+        return
+    if not sys.stdin.isatty():
+        print("\n--ask needs an interactive terminal; nothing installed.")
+        return
+    print("\nInstall missing tools (each needs an explicit y):")
+    for m in todo:
+        shown = " && ".join(shlex.join(c) for c, _ in m["cmds"])
+        if input(f"  Run `{shown}` to install {m['name']}? [y/N] ").strip().lower() != "y":
+            print("  -> skipped")
+            continue
+        for argv, optional in m["cmds"]:
+            rc = subprocess.run(argv, cwd=root).returncode
+            print(f"  -> {shlex.join(argv)}: exit {rc}")
+            if rc != 0 and not optional:
+                break
+    print("Re-run `python3 scripts/preflight.py` to confirm.")
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--offline", action="store_true", help="skip gh calls that reach GitHub")
+    ap.add_argument("--brief", action="store_true", help="fast mode for hooks: implies --offline, skips docker daemon and plugin CLI calls")
+    ap.add_argument("--json", action="store_true", help="print machine-readable JSON")
     ap.add_argument("--require-gh", action="store_true", help="gh problems are FAIL instead of WARN")
     ap.add_argument("--ask", action="store_true", help="in a terminal, offer to install missing tools (y/N each)")
     a = ap.parse_args()
+    offline = a.offline or a.brief
     slug = check_git()
-    check_gh(slug, a.offline, "FAIL" if a.require_gh else "WARN")
-    check_tooling()
-    check_plugins()
-    check_project_files()
-    for level, msg in results:
-        print(f"[{level:^4}] {msg}")
+    check_tools(a.brief, a.require_gh)
+    check_gh(slug, offline, "FAIL" if a.require_gh else "WARN")
+    check_plugins(a.brief)
+    check_project_files(a.brief)
     fails = sum(1 for l, _ in results if l == "FAIL")
     warns = sum(1 for l, _ in results if l == "WARN")
+    if a.json:
+        print(json.dumps({"results": [{"level": l, "message": m} for l, m in results], "fails": fails, "warns": warns,
+                          "missing": [{**m, "cmds": [c for c, _ in m["cmds"]]} for m in missing]}))
+        sys.exit(1 if fails else 0)
+    for level, msg in results:
+        print(f"[{level:^4}] {msg}")
     if missing:
         print("\nMissing (ask the developer before installing anything; never install silently):")
         for m in missing:
-            how = f"`{shlex.join(m['cmd'])}`" if m["cmd"] else m["hint"]
+            how = " && ".join(shlex.join(c) for c, _ in m["cmds"]) if m["cmds"] else m["hint"]
             print(f"  - {m['name']} ({m['level']}): {how}")
     print(f"\nPreflight: {fails} blocker(s), {warns} warning(s). Environment checks only; no application tests executed.")
     if a.ask:

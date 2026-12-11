@@ -1,3 +1,3 @@
 # Architecture
 
-Core cannot import optional plugins or cloud. Compose at app boundary. Domain logic independent of UI, AI and ORM when feasible. Explicit contracts and versioned events; no cross-owner DB access. Record material decisions as ADRs.
+Keep core logic independent of optional modules, UI and frameworks where practical; compose at the application boundary. Use explicit contracts and versioned events; no cross-owner database access. Record material decisions as ADRs in `docs/decisions/`.

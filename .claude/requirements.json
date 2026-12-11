@@ -1,0 +1,8 @@
+{
+  "_comment": "Tools every project needs. Stack tools (node, pnpm/yarn/npm, python extras, go, cargo, docker) are detected from project files by scripts/preflight.py; add entries here for anything else. level: required (missing = blocker) or recommended (missing = warning). brew is the Homebrew package offered by `preflight.py --ask`; hint is shown when no safe install command exists. Plugins come from enabledPlugins and extraKnownMarketplaces in .claude/settings.json.",
+  "tools": [
+    { "name": "git", "check": ["git", "--version"], "level": "required", "brew": "git", "hint": "https://git-scm.com/downloads" },
+    { "name": "python3", "check": ["python3", "--version"], "level": "required", "min_version": "3.9", "brew": "python", "hint": "https://www.python.org/downloads/" },
+    { "name": "gh", "check": ["gh", "--version"], "level": "recommended", "brew": "gh", "hint": "https://cli.github.com" }
+  ]
+}

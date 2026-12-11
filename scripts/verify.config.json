@@ -1,0 +1,15 @@
+{
+  "_comment": "Quality gates run by scripts/verify.py. base always runs; add profiles for UI, security, etc. A listed profile with no commands is BLOCKED, never PASS. Node scripts named lint, typecheck, test and build in package.json are added to base automatically (autodetect_node_scripts). Each cmd is an argv list run from the repository root.",
+  "autodetect_node_scripts": true,
+  "profiles": {
+    "base": [
+      { "name": "setup-check", "cmd": ["python3", "scripts/check-starter.py"] }
+    ],
+    "ui": [],
+    "security": []
+  },
+  "_examples": {
+    "python": { "name": "pytest", "cmd": ["python3", "-m", "pytest", "-q"] },
+    "node-ui": { "name": "test-e2e", "cmd": ["pnpm", "run", "test:e2e"] }
+  }
+}

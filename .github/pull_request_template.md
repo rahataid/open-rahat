@@ -5,10 +5,10 @@ Closes #<issue>
 
 ## Verification
 <!-- Exact commands, exit codes, and links to evidence/artifacts. Do not claim a check that did not run. -->
-- [ ] `python3 scripts/verify.py --task <ID> --profile base` (+ other profiles as listed on the issue)
-- [ ] UI changes: Playwright E2E, a11y and screenshots inspected
-- [ ] Finance/agent/billing/chain changes: independent review recorded
+- [ ] `python3 scripts/verify.py --task <ID>` (plus `--profile` entries listed on the issue)
+- [ ] UI changes: browser E2E, accessibility scan and screenshots inspected
+- [ ] Security- or data-sensitive changes: independent review recorded
 
 ## Safety
-- [ ] No secrets, keys, live funds or beneficiary PII
+- [ ] No secrets, keys or personal data
 - [ ] STATUS.md / feedback resolution updated

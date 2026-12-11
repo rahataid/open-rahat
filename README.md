@@ -1,106 +1,36 @@
-# OpenRahat — Claude Code project starter
+# Claude Code project setup
 
-An implementation blueprint and project-local Claude Code configuration, **not a completed application**. Open this directory as a new project; do not extract over existing work without reviewing conflicts. No production infrastructure, dependencies, credentials or blockchain transactions are created by this archive.
+A clean, reusable Claude Code setup for coding, checks, CI and plugins. It contains no application code. Copy it into a new or existing repository, then fill in `CLAUDE.md` (Project section) and `DEVELOPER_STRATEGY.md`.
 
 ## Start here
-1. Extract the ZIP. Open the `openrahat-claude-starter` directory in Claude Code Desktop or a terminal. If using an existing repository, merge instructions manually; never overwrite current code.
-2. Read and edit `DEVELOPER_STRATEGY.md` (owner-controlled). Fill in the minimum decisions or explicitly authorize the suggested defaults. See `DEVELOPER_FEEDBACK.md` for ongoing changes.
-3. From this directory run `python3 scripts/check-starter.py`. Optionally initialize a new local Git repo (`git init`) after checking whether one already exists.
-4. Select **Sonnet 5.5 / High** in Claude Code Desktop, or start the CLI:
-   ```sh
-   claude --model sonnet --effort high --permission-mode plan
-   ```
-   On Anthropic's native API the `sonnet` alias currently resolves to Sonnet 5.5; third-party gateways can resolve differently. Verify `/model` and `/effort status`; choose the exact provider model if necessary. Project settings set `model: sonnet`, `effortLevel: high`. Do not bypass permissions. If unavailable, ask the developer rather than silently switch.
-5. Before every work session, run the read-only preflight and fix any `[FAIL]` before starting:
+1. Copy the contents of this repository into the project (merge manually into an existing one; never overwrite current code).
+2. Run the preflight and fix every `[FAIL]`:
    ```sh
    python3 scripts/preflight.py
    ```
-   It checks the git branch and uncommitted changes, the `origin` remote, `gh` (installed, authenticated, repository access, Issues/Discussions enabled, issue-form labels), node/pnpm/docker versions and dependencies. It lists missing tools (node, pnpm, python3, docker, gh) and enabled Claude plugins with the install command; nothing is installed without your yes (Claude asks first, or run it with `--ask` in a terminal for a y/N per tool). `--offline` skips GitHub calls and `--require-gh` turns `gh` warnings into failures. It writes nothing and never prints credentials. Claude runs it itself in `/rahat-start`, `/rahat-next` and `/rahat-issue`.
-6. Run `/rahat-start` or paste `START_PROMPT.md`. The first session produces a repository inventory, decision register and a bounded implementation plan. Review and authorize Phase 0 before switching out of Plan mode. Use `/rahat-next` for each approved task.
-7. Work from an issue: ideas start in GitHub Discussions; a maintainer or `/rahat-issue` turns agreed scope into a **Task**, **Feedback** or **Bug** issue (forms in `.github/ISSUE_TEMPLATE/`; blank issues are disabled). One issue is one focused PR on a short-lived branch `feat/<task>-<slug>`, `fix/...` or `chore/...`, and the PR template (`Closes #<issue>`) lists the evidence. Claude drafts issues but only creates one after your explicit approval; creating an issue does not authorize implementation, and push/merge stay with the developer.
-8. For each change use `/rahat-verify`; for UI changes use `/rahat-ui-check`. Review evidence before acceptance. `/rahat-feedback` processes developer comments and `/rahat-handoff` makes work resumable.
+   It checks git, `gh` (installed, authenticated, repository, labels), the tools in `.claude/requirements.json`, the stack detected from your project files (Node, pnpm/yarn, uv/poetry, Go, Rust, Docker), the Claude plugins enabled in `.claude/settings.json`, and any active handoff. Missing items are listed with their install command. Nothing is installed without your yes: Claude asks first, or run `python3 scripts/preflight.py --ask` in a terminal for a y/N per tool.
+3. Open the project in Claude Code and approve the project's plugin. Claude Code does not install a plugin enabled in committed settings by itself; if preflight reports one missing, run the command it prints (for example `claude plugin install ponytail@ponytail --scope project`), then `/reload-plugins`.
+4. Run `python3 scripts/check-starter.py`, then `/dev-start`. It reads the project state, runs preflight, and proposes a bounded first plan. Authorize it before any scaffolding or dependency install.
+5. Work one approved slice at a time with `/dev-next`, check it with `/dev-verify` (and `/dev-ui-check` for UI), and process comments with `/dev-feedback`. If a task gets stuck, `/dev-handoff` writes `.claude/HANDOFF.md` so a new session can resume.
+6. Ideas go in GitHub Discussions; `/dev-issue` drafts a Task, Feedback or Bug issue from `.github/ISSUE_TEMPLATE/` and creates it only after you approve. One issue is one focused PR.
 
-## Directory guide
-| File | Purpose |
+Claude also receives the preflight result automatically at every session start through a `SessionStart` hook, so it knows what is missing before it begins.
+
+## What is included
+| Path | Purpose |
 |---|---|
-| CLAUDE.md | Always-on project operating contract |
-| DEVELOPER_STRATEGY.md | Developer-owned agent-first coding strategy and authority |
-| DEVELOPER_FEEDBACK.md | Feedback queue and responses |
-| docs/architecture/ | Target architecture, plugin, financial, SaaS, agent and data boundaries |
-| docs/engineering/ | Code organization, commands, testing, delivery, security and UI |
-| docs/roadmap/ | Ordered backlog, acceptance criteria and phase gates |
-| docs/decisions/ | ADRs, pending decisions and templates |
-| .claude/ | Project-scoped skills, agents, rules, settings, hook, `HANDOFF.md` (see docs/engineering/06-claude-code.md) |
-| scripts/ | Starter validator and executable quality-gate runner |
-| templates/ | Manifest examples, task/evidence templates, CI example |
-| STATUS.md | Resume cursor (initial state is not started) |
-| scripts/preflight.py | Read-only pre-work check: git, `gh`, toolchain |
-| .github/ | CI workflow, issue forms (task/feedback/bug), Discussions link, PR template |
+| `CLAUDE.md` | Always-on operating contract (fill in the Project section) |
+| `DEVELOPER_STRATEGY.md` | Developer-owned decisions: stack, git, testing, CI/CD, approvals |
+| `DEVELOPER_FEEDBACK.md`, `STATUS.md`, `docs/BACKLOG.md` | Feedback queue, resume cursor, task list |
+| `.claude/` | Settings (permissions, plugins, hooks), `requirements.json`, rules, skills (`/dev-*`), agents, hooks, `HANDOFF.md` |
+| `scripts/preflight.py` | Read-only environment, tool and plugin check |
+| `scripts/verify.py` + `verify.config.json` | Quality-gate runner that fails closed and keeps evidence |
+| `scripts/check-starter.py` | Validates this setup |
+| `.github/` | CI workflow, issue forms, PR template |
+| `docs/engineering/` | Commands, testing, delivery and Claude Code configuration |
+| `templates/` | Task, evidence and ADR templates |
 
-The root `apps/`, `packages/`, `plugins/` etc. are intentionally not scaffolded yet: Claude must inventory the target, select compatible pinned dependencies and generate actual code in Phase 0/1. Commands in the engineering docs are required future interfaces, not claims that the application already runs. The only immediately executable commands are starter checks and the verification runner's help/self-test. The CI workflow is a template until package scripts exist.
+Details: [commands](docs/engineering/01-commands.md), [testing](docs/engineering/02-testing.md), [delivery](docs/engineering/03-delivery.md), [Claude Code configuration](docs/engineering/04-claude-code.md).
 
-## Project-scoped configuration
-All custom skills and agents are in `.claude/` inside this repository. No global skill installation, MCP credentials, production secrets or auto-deployment. Skills double as slash commands; no duplicate legacy commands. The included Stop hook is an advisory reminder, not a test enforcement mechanism. CI and `scripts/verify.py` provide actual command exit-code gates after scaffolding. Claude permissions and organization policy still apply.
-
-## Run with Docker
-
-Needs Docker, Node and pnpm. For local use: the application has no authentication yet.
-
-```bash
-pnpm app:up
-```
-
-This builds the images, starts PostgreSQL, applies the schema and synthetic seed, and starts the web app on http://127.0.0.1:3000 and the API on http://127.0.0.1:3001. Both are reachable from this machine only. If a port is taken, choose others with `WEB_PORT` or `API_PORT`:
-
-```bash
-WEB_PORT=3002 pnpm app:up
-```
-
-Run `pnpm app:up` again after changing code, and `pnpm infra:down` to stop (data is kept).
-
-## Development
-
-Needs Node from `.node-version` (24.23.0), pnpm from `packageManager` (via `corepack enable pnpm`) and Docker. Scripts assume a POSIX shell.
-
-```bash
-pnpm install --frozen-lockfile
-```
-
-```bash
-pnpm infra:up
-```
-
-```bash
-pnpm db:migrate
-```
-
-```bash
-pnpm db:seed
-```
-
-```bash
-pnpm dev
-```
-
-| Command | Does |
-|---|---|
-| `pnpm infra:up` / `infra:down` | start local PostgreSQL on 127.0.0.1:5433, or stop everything; data is kept |
-| `pnpm db:migrate` / `db:seed` | local `_dev` or `_test` databases only; refuses anything else |
-| `pnpm dev` | web on http://127.0.0.1:3000, API on http://127.0.0.1:3001 (`/v1/health`, `/v1/ready`) |
-| `pnpm lint` | lint and module boundaries (run through this command, not bare `eslint`) |
-| `pnpm typecheck` | strict TypeScript |
-| `pnpm test:unit` | unit and boundary tests |
-| `pnpm test:integration` | disposable database in a container; needs Docker |
-| `pnpm test:contract` | running API against the published schemas |
-| `pnpm test:security` | secret scan, database safeguards, exposure checks |
-| `pnpm build` | build all packages |
-
-`infra:up` writes the local database password to `deployments/compose/.env`. Do not put a `.env` at the repository root with `NODE_ENV` in it: Nx loads it into every task.
-
-The database safeguard also covers Prisma commands run inside `packages/database`. It judges the URL only: a tunnel on localhost to a real database named `_dev` or `_test` would pass it.
-
-The Testcontainers cleanup container is switched off, so a test run that is killed can leave its database behind. `docker ps -a --filter label=org.testcontainers=true` lists leftovers.
-
-The API has no authentication yet and listens on this machine only. API tests need Node's experimental VM modules flag (set in the script), because NestJS 12 ships ES modules only.
-
-Browser and accessibility suites are not implemented yet.
+## Before the GitHub flow works
+Replace `<org>/<repo>` in `.github/ISSUE_TEMPLATE/config.yml`, enable Discussions with an `ideas` category, and create the labels `type:task`, `type:feedback`, `type:bug`, `status:planned`, `status:open` and `status:needs-triage`. Preflight reports each of these. Deployment is deliberately not included; add a separate approved workflow when the project needs one.

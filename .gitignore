@@ -1,27 +1,36 @@
+# dependencies and build output
 node_modules/
 .pnpm-store/
-.nx/
+.venv/
+venv/
+__pycache__/
+*.pyc
 dist/
+build/
 .next/
+.nx/
 coverage/
+*.tsbuildinfo
+
+# secrets and local config
 .env
 .env.*
 !.env.example
+*.pem
+*.key
 .claude/settings.local.json
 .claude/CLAUDE.local.md
 CLAUDE.local.md
+
+# verification and test artifacts
 .artifacts/
 playwright-report/
 test-results/
-*.pem
-*.key
+
+# OS and editor
 .DS_Store
+.idea/
+.vscode/
+
 # internal notes, never publish
 docs/inventory/
-
-# generated
-next-env.d.ts
-*.tsbuildinfo
-
-# generated database client
-packages/database/src/generated/

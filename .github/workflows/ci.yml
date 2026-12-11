@@ -1,5 +1,6 @@
-# Runs the `base` verification profile (ADR-014). Browser and accessibility suites
-# are NOT IMPLEMENTED yet; they join as the `ui` profile.
+# Runs the verification gates in scripts/verify.config.json (base profile) on every pull request
+# and push to main. Node steps run only when the project has Node files; add steps for other
+# stacks the same way (guard with hashFiles). Deployment is NOT part of this workflow.
 name: CI
 
 on:
@@ -10,13 +11,8 @@ on:
 permissions:
   contents: read
 
-env:
-  CHECKPOINT_DISABLE: '1'
-  NEXT_TELEMETRY_DISABLED: '1'
-
 jobs:
   verify:
-    # Docker is available on this image; the test database runs in a container.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -24,12 +20,19 @@ jobs:
         with:
           persist-credentials: false
       # pnpm version comes from the packageManager field.
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: hashFiles('package.json') != '' && hashFiles('.node-version') != ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || (hashFiles('package-lock.json') != '' && 'npm' || '') }}
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        run: pnpm install --frozen-lockfile
+      - if: hashFiles('package-lock.json') != ''
+        run: npm ci
+      - name: Environment preflight
+        run: python3 scripts/preflight.py --offline
       - run: python3 scripts/verify.py --task CI
       - if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
