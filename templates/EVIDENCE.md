@@ -1,6 +1,7 @@
 # Verification evidence — TASK-ID
 - Branch/commit or diff fingerprint:
-- Environment, versions, synthetic fixture:
+- Environment (docker / container, from report.json), versions, synthetic fixture:
+- Dockerfile / compose.yaml changes:
 - Acceptance criteria and test mapping:
 
 | Command | Exit code / NOT RUN | Artifact path | Result / notes |

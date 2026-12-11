@@ -9,11 +9,15 @@ Agents propose edits here; they do not overwrite it. Replace each TODO, or write
 | Repository layout | TODO | single repo; split only when a boundary is proven |
 | Git | TODO | protected `main`; short-lived `feat/<task>-<slug>`, `fix/...`, `chore/...`; one issue per focused PR; no push, merge or deploy without developer authorization |
 | Commits | TODO | Conventional Commits |
+| Docker | TODO | every change is reflected in `Dockerfile`, `compose.yaml` and `.dockerignore`, and tested with `docker compose` (the `verify` service); no host-only evidence |
 | Testing | TODO | tests first for business logic; real browser E2E for UI; gates defined in `scripts/verify.config.json` |
-| CI/CD | TODO | CI runs `scripts/verify.py`; deployment is a separate, approved workflow |
+| CI/CD | TODO | CI runs `scripts/verify.py` (which runs the gates in Docker); deployment is a separate, approved workflow |
 | Security and data | TODO | no secrets or personal data in repo, logs, fixtures or prompts; dependency audit triaged, never auto-suppressed |
 | Agent autonomy | TODO | agents implement approved slices and verify them; they stop at high-impact decisions and never self-approve |
 | Metrics | TODO | time from approved issue to verified PR, review rework, escaped regressions, flaky-test rate, CI time |
+
+## Issue approval
+Issues are refined with `/dev-pull`; work starts only after the developer approves the refined scope in chat (recorded as APPROVED in `docs/BACKLOG.md`). GitHub labels are a display copy and never authorize work.
 
 ## Approval gates (suggested)
 Production or external-data access, new dependencies, license changes, breaking contracts, security exceptions, phase advancement, and anything irreversible need the developer's explicit yes in chat.

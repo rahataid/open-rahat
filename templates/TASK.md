@@ -5,6 +5,7 @@
 - Scope / non-goals:
 - Owned paths / conflicts:
 - Acceptance criteria (Given / When / Then):
+- Docker impact (Dockerfile, compose.yaml, services, healthchecks, env):
 - Test matrix / required profiles:
 - Risks / approval checkpoints:
 - Implementation notes:

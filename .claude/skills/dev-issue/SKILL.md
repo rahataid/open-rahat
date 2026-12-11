@@ -16,6 +16,6 @@ Turn `$ARGUMENTS` (a Discussion URL/number, backlog ID such as T-003, FB-ID, or 
 6. Show the full draft, proposed labels and any `Depends on` links to the developer. Wait for an explicit yes. Creating an issue publishes content externally, and approval for one issue does not cover another.
 7. On approval only: `gh issue create --title ... --body-file ... --label ...`. Never edit, close or comment on other issues, and never push, merge or change repository settings. Report the issue URL, and record the ID in docs/BACKLOG.md or STATUS.md only if the developer asks.
 
-New tasks start as PLANNED/`status:planned`; creating an issue does not authorize implementation.
+New tasks start as PLANNED/`status:planned`; creating an issue does not authorize implementation. Refinement and approval happen later with `/dev-pull`.
 
 Arguments: $ARGUMENTS

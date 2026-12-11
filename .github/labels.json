@@ -1,0 +1,57 @@
+[
+  {
+    "name": "type:task",
+    "color": "0E8A16",
+    "description": "Bounded backlog slice"
+  },
+  {
+    "name": "type:feedback",
+    "color": "1D76DB",
+    "description": "Developer feedback or design change"
+  },
+  {
+    "name": "type:bug",
+    "color": "D73A4A",
+    "description": "Defect with reproduction"
+  },
+  {
+    "name": "status:needs-triage",
+    "color": "FBCA04",
+    "description": "New bug, not yet reviewed"
+  },
+  {
+    "name": "status:open",
+    "color": "C5DEF5",
+    "description": "New feedback, not yet acknowledged"
+  },
+  {
+    "name": "status:planned",
+    "color": "BFD4F2",
+    "description": "Issue exists; not yet refined"
+  },
+  {
+    "name": "status:refined",
+    "color": "5319E7",
+    "description": "Claude proposed a refinement; waiting for the developer"
+  },
+  {
+    "name": "status:approved",
+    "color": "0E8A16",
+    "description": "Developer approved scope in chat and docs/BACKLOG.md; implementation allowed"
+  },
+  {
+    "name": "status:in-progress",
+    "color": "FEF2C0",
+    "description": "Being implemented on a branch"
+  },
+  {
+    "name": "status:in-review",
+    "color": "FBCA04",
+    "description": "PR open; waiting for review"
+  },
+  {
+    "name": "status:blocked",
+    "color": "B60205",
+    "description": "Blocked; see .claude/HANDOFF.md or the issue comments"
+  }
+]

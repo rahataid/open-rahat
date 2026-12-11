@@ -1,0 +1,12 @@
+.git
+.artifacts
+node_modules
+.venv
+__pycache__
+*.pyc
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+docs/inventory
+.DS_Store

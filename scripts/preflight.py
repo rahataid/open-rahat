@@ -11,7 +11,7 @@ What is checked
   plugins  every plugin enabled in .claude/settings.json or settings.local.json
            (`claude plugin list --json`, falling back to ~/.claude/plugins/installed_plugins.json)
   git/gh   branch, uncommitted changes, remote, gh install/auth/repo/labels
-  project  STATUS.md, strategy, feedback, active .claude/HANDOFF.md
+  project  STATUS.md, strategy, feedback, Dockerfile/compose.yaml, active .claude/HANDOFF.md
 
   python3 scripts/preflight.py              # full check; gh calls reach GitHub
   python3 scripts/preflight.py --offline    # skip gh calls that reach GitHub
@@ -23,7 +23,10 @@ What is checked
 import argparse, json, os, pathlib, re, shlex, shutil, subprocess, sys
 
 root = pathlib.Path(__file__).resolve().parents[1]
-REQUIRED_LABELS = ["type:task", "type:feedback", "type:bug", "status:planned", "status:open", "status:needs-triage"]
+try:
+    REQUIRED_LABELS = [l["name"] for l in json.loads((root / ".github" / "labels.json").read_text())]
+except (OSError, ValueError):
+    REQUIRED_LABELS = []
 results = []  # (level, message)
 missing = []  # name, level (required|recommended), what, hint, cmds: list of (argv, optional)
 BREW = shutil.which("brew")
@@ -141,7 +144,7 @@ def check_tools(brief, require_gh):
             add("OK", f"{name} {vstr(have) if have else 'found'}")
         if t.get("daemon") and not brief:
             c, _ = run([name, "info"], timeout=15)
-            add("OK" if c == 0 else "WARN", f"{name} daemon reachable" if c == 0 else f"{name} is installed but its daemon is not reachable: start it")
+            add("OK" if c == 0 else ("FAIL" if level == "required" else "WARN"), f"{name} daemon reachable" if c == 0 else f"{name} is installed but its daemon is not reachable: start it")
 
 
 # ---------------------------------------------------------------- plugins
@@ -261,6 +264,9 @@ def check_project_files(brief):
     for p in ("CLAUDE.md", "STATUS.md", "DEVELOPER_STRATEGY.md", "DEVELOPER_FEEDBACK.md"):
         if not (root / p).is_file():
             add("FAIL", f"missing {p}")
+    for p in ("Dockerfile", "compose.yaml", ".dockerignore"):
+        if not (root / p).is_file():
+            add("FAIL", f"missing {p}: every change must be reflected in Docker files and tested with docker compose")
     cfg = root / ".github/ISSUE_TEMPLATE/config.yml"
     if cfg.is_file() and "<org>/<repo>" in cfg.read_text():
         add("WARN", ".github/ISSUE_TEMPLATE/config.yml still contains <org>/<repo> placeholders")

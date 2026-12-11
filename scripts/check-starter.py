@@ -9,7 +9,8 @@ required = [
     ".claude/settings.json", ".claude/requirements.json", ".claude/HANDOFF.md",
     ".claude/hooks/session-start.py", ".claude/hooks/stop-reminder.py",
     "scripts/preflight.py", "scripts/verify.py", "scripts/verify.config.json",
-    ".github/workflows/ci.yml", ".github/pull_request_template.md",
+    ".github/workflows/ci.yml", ".github/pull_request_template.md", ".github/labels.json",
+    "Dockerfile", "compose.yaml", ".dockerignore", "scripts/gh-labels.py",
 ]
 errors = [f"Missing {p}" for p in required if not (root / p).is_file()]
 generated = {"node_modules", ".nx", ".next", "dist", ".artifacts", ".git", ".venv", "venv", "__pycache__"}
@@ -62,6 +63,18 @@ if settings.is_file():
                 errors.append(f"enabledPlugins {plugin}: marketplace '{mp}' is not declared in extraKnownMarketplaces")
     except ValueError:
         pass  # already reported above
+
+compose = root / "compose.yaml"
+if compose.is_file() and not re.search(r"^  verify:\s*$", compose.read_text(), re.M):
+    errors.append("compose.yaml must define a `verify` service (the Docker test environment)")
+labels = root / ".github/labels.json"
+if labels.is_file():
+    try:
+        for l in json.loads(labels.read_text()):
+            if not {"name", "color", "description"} <= l.keys():
+                errors.append(f"labels.json entry needs name, color, description: {l}")
+    except ValueError:
+        pass
 
 req = root / ".claude/requirements.json"
 if req.is_file():

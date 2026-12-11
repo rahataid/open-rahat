@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""Run the project's quality gates and retain evidence. Fails closed: a profile with no
-commands, or a command that cannot run, is BLOCKED, never PASS.
+"""Run the project's quality gates in Docker and retain evidence. Fails closed: a profile with
+no commands, a command that cannot run, or a run outside Docker is BLOCKED, never PASS.
 
-Gates come from scripts/verify.config.json (profiles -> list of {name, cmd}) plus, when
-autodetect_node_scripts is true, package.json scripts lint/typecheck/test/build run through
-the detected package manager. Logs and report.json go to .artifacts/verification/<task>/<run>/.
+Docker is the test environment. On the host this script validates compose.yaml and runs
+`docker compose run --rm --build verify`, which re-runs this script inside the container
+(VERIFY_IN_CONTAINER=1) where the gates execute. Gates come from scripts/verify.config.json
+(profiles -> list of {name, cmd}) plus, when autodetect_node_scripts is true, package.json
+scripts lint/typecheck/test/build via the detected package manager. Logs and report.json go to
+.artifacts/verification/<task>/<run>/. --host-only skips Docker for quick local loops; such a
+run can never PASS.
 """
 import argparse, datetime, hashlib, json, os, pathlib, re, shutil, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 NODE_SCRIPTS = ["lint", "typecheck", "test", "build"]
+IN_CONTAINER = os.environ.get("VERIFY_IN_CONTAINER") == "1"
 
 
 def load_config():
@@ -96,11 +101,22 @@ def self_test():
     return 0
 
 
+def docker_checks(task, profiles):
+    flags = [x for p in (profiles or []) for x in ("--profile", p)]
+    return [
+        {"name": "compose-config", "profile": "docker", "cmd": ["docker", "compose", "config", "-q"]},
+        {"name": "compose-verify", "profile": "docker",
+         "cmd": ["docker", "compose", "run", "--rm", "--build", "-e", f"TASK={task}", "verify",
+                 "python3", "scripts/verify.py", "--task", task, *flags]},
+    ]
+
+
 def main():
     config = load_config()
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--task", help="Task or issue ID (e.g. TASK-12 or CI)")
     p.add_argument("--profile", action="append", help=f"Repeat for several; base always runs. Configured: {', '.join(config.get('profiles', {})) or 'none'}, full")
+    p.add_argument("--host-only", action="store_true", help="skip Docker (quick loop); the run is recorded as BLOCKED, never PASS")
     p.add_argument("--self-test", action="store_true", help="Verify profile selection only")
     args = p.parse_args()
     if args.self_test:
@@ -110,7 +126,18 @@ def main():
     unknown = [x for x in (args.profile or []) if x not in config.get("profiles", {}) and x != "full"]
     if unknown:
         p.error(f"unknown profile(s): {', '.join(unknown)}")
-    checks, empty = selected(config, args.profile)
+    has_compose = (ROOT / "compose.yaml").is_file()
+    if IN_CONTAINER:
+        environment, reason = "container", None
+    elif has_compose and not args.host_only:
+        environment, reason = "docker", None
+    else:
+        environment = "host"
+        reason = "--host-only run is not accepted evidence" if args.host_only else "compose.yaml is missing: every change must be tested in Docker"
+    if environment == "docker":
+        checks, empty = docker_checks(args.task, args.profile), []
+    else:
+        checks, empty = selected(config, args.profile)
     run_id = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     out = ROOT / ".artifacts" / "verification" / args.task / run_id
     out.mkdir(parents=True, exist_ok=False)
@@ -134,14 +161,16 @@ def main():
         print(f"exit={code}; log={log.relative_to(ROOT)}", flush=True)
     for prof in empty:
         print(f"NOT RUN: profile '{prof}' has no commands configured (scripts/verify.config.json)", flush=True)
+    if reason:
+        print(f"BLOCKED: {reason}", flush=True)
     after = fingerprint()
     stable = before is not None and before == after
-    passed = stable and not empty and bool(results) and all(x["exitCode"] == 0 for x in results)
-    report = {"task": args.task, "runId": run_id, "profiles": ["base"] + [x for x in (args.profile or []) if x != "base"],
+    passed = stable and not empty and not reason and bool(results) and all(x["exitCode"] == 0 for x in results)
+    report = {"task": args.task, "runId": run_id, "environment": environment, "profiles": ["base"] + [x for x in (args.profile or []) if x != "base"],
               "beforeFingerprint": before, "afterFingerprint": after, "sourceStable": stable, "checks": results,
-              "emptyProfiles": empty, "status": "PASS" if passed else "BLOCKED"}
+              "emptyProfiles": empty, "blockedReason": reason, "status": "PASS" if passed else "BLOCKED"}
     (out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
-    print(f"{report['status']}: {out.relative_to(ROOT)}/report.json")
+    print(f"{report['status']} ({environment}): {out.relative_to(ROOT)}/report.json")
     if not stable:
         print("Git fingerprint unavailable or source changed during checks; initialize git or rerun after final changes.")
     print("Manual acceptance, browser visual review, nonzero test counts and independent review remain required.")

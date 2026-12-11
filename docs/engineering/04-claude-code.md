@@ -13,9 +13,10 @@ Layout follows the official [`.claude` directory reference](https://code.claude.
 | `.claude/agents/*.md` | yes | Subagents: architect, implementer, qa-engineer, ui-qa, security-reviewer |
 | `.claude/hooks/*.py` | yes | `session-start.py` (preflight into context) and `stop-reminder.py`, wired in `settings.json` |
 | `.claude/HANDOFF.md` | yes | Resume note for a stuck or interrupted task |
+| `Dockerfile`, `compose.yaml`, `.dockerignore` | yes | The Docker test environment (repo root); every change is reflected here |
 | `~/.claude/projects/<project>/memory/MEMORY.md` | no | Auto memory index |
 
-Slash commands: `/dev-start`, `/dev-next [task]`, `/dev-verify [task]`, `/dev-ui-check [task]`, `/dev-feedback`, `/dev-handoff`, `/dev-issue [discussion|task ID|text]`, `/dev-review`. The `dev-` prefix avoids clashes with built-in commands such as `/feedback` and `/review`.
+Slash commands: `/dev-start`, `/dev-pull [#issue]`, `/dev-next [task|#issue]`, `/dev-verify [task]`, `/dev-ui-check [task]`, `/dev-feedback`, `/dev-handoff`, `/dev-issue [discussion|task ID|text]`, `/dev-review`. The `dev-` prefix avoids clashes with built-in commands such as `/feedback` and `/review`.
 
 ## How Claude detects tools and plugins
 1. **At every session start** the `SessionStart` hook runs `python3 scripts/preflight.py --brief --json` and adds the result to Claude's context: blockers, warnings, an active handoff, and each missing tool or plugin with its install command. It is advisory and never fails the session.

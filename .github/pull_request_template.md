@@ -5,7 +5,8 @@ Closes #<issue>
 
 ## Verification
 <!-- Exact commands, exit codes, and links to evidence/artifacts. Do not claim a check that did not run. -->
-- [ ] `python3 scripts/verify.py --task <ID>` (plus `--profile` entries listed on the issue)
+- [ ] `python3 scripts/verify.py --task <ID>` passed in Docker (plus `--profile` entries listed on the issue)
+- [ ] Dockerfile, compose.yaml and .dockerignore updated for every runtime, dependency, port, env or healthcheck change (or: no Docker impact)
 - [ ] UI changes: browser E2E, accessibility scan and screenshots inspected
 - [ ] Security- or data-sensitive changes: independent review recorded
 

@@ -1,3 +1,3 @@
 # Quality
 
-Run actual checks, do not claim success from review. UI changes require UI profile; financial, agent, billing and chain changes require corresponding profiles. Capture logs, exit codes and final diff fingerprint; rerun after fixes. Missing suite is BLOCKED except documented bootstrap scope. Developer acceptance distinct from automated pass.
+Run actual checks, do not claim success from review. UI changes require the UI profile; security- or data-sensitive changes require the matching configured profile. Capture logs, exit codes and final diff fingerprint; rerun after fixes. Missing suite is BLOCKED except documented bootstrap scope. Developer acceptance distinct from automated pass. Everything is tested in Docker: reflect each change in `Dockerfile`/`compose.yaml` and run `python3 scripts/verify.py`; host-only runs are not evidence.

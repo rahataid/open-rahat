@@ -1,6 +1,8 @@
-# Runs the verification gates in scripts/verify.config.json (base profile) on every pull request
-# and push to main. Node steps run only when the project has Node files; add steps for other
-# stacks the same way (guard with hashFiles). Deployment is NOT part of this workflow.
+# Docker is the test environment. CI runs the same command a developer runs:
+#   python3 scripts/verify.py --task CI
+# which validates compose.yaml and executes `docker compose run --rm --build verify`, where the gates in
+# scripts/verify.config.json run. Toolchains live in the Dockerfile, not in this workflow. Deployment is
+# NOT part of this workflow.
 name: CI
 
 on:
@@ -19,21 +21,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # pnpm version comes from the packageManager field.
-      - if: hashFiles('pnpm-lock.yaml') != ''
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - if: hashFiles('package.json') != '' && hashFiles('.node-version') != ''
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .node-version
-          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || (hashFiles('package-lock.json') != '' && 'npm' || '') }}
-      - if: hashFiles('pnpm-lock.yaml') != ''
-        run: pnpm install --frozen-lockfile
-      - if: hashFiles('package-lock.json') != ''
-        run: npm ci
       - name: Environment preflight
         run: python3 scripts/preflight.py --offline
-      - run: python3 scripts/verify.py --task CI
+      - name: Verify in Docker
+        env:
+          LOCAL_UID: "1001"
+          LOCAL_GID: "1001"
+        run: python3 scripts/verify.py --task CI
+      - if: always()
+        name: Tear down compose services
+        run: docker compose down --remove-orphans
       - if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
