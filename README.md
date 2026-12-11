@@ -30,7 +30,7 @@ An implementation blueprint and project-local Claude Code configuration, **not a
 | docs/engineering/ | Code organization, commands, testing, delivery, security and UI |
 | docs/roadmap/ | Ordered backlog, acceptance criteria and phase gates |
 | docs/decisions/ | ADRs, pending decisions and templates |
-| .claude/ | Project-scoped skills, agents, rules, settings and hook |
+| .claude/ | Project-scoped skills, agents, rules, settings, hook, `HANDOFF.md` (see docs/engineering/06-claude-code.md) |
 | scripts/ | Starter validator and executable quality-gate runner |
 | templates/ | Manifest examples, task/evidence templates, CI example |
 | STATUS.md | Resume cursor (initial state is not started) |

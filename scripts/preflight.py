@@ -130,6 +130,13 @@ def check_project_files():
     cfg = root / ".github/ISSUE_TEMPLATE/config.yml"
     if cfg.is_file() and "<org>/<repo>" in cfg.read_text():
         add("WARN", ".github/ISSUE_TEMPLATE/config.yml still contains <org>/<repo> placeholders")
+    ho = root / ".claude/HANDOFF.md"
+    if ho.is_file():
+        m = re.search(r"^- Status:\s*(\w+)", ho.read_text(), re.M)
+        if m and m.group(1).upper() == "ACTIVE":
+            add("WARN", "active handoff in .claude/HANDOFF.md: read it and resume that task before starting new work")
+    else:
+        add("WARN", "missing .claude/HANDOFF.md")
     add("OK", "reminder: read DEVELOPER_FEEDBACK.md and STATUS.md, and check for an approved issue/backlog task before editing")
 
 
