@@ -1,6 +1,6 @@
 # Plan: T-001 Phase 3, independent plugin development
 
-- Status: APPROVED (developer, chat, "Approve it", 2026-12-14), with both recommended decisions. The SDK fix below was approved too (chat, "Approve the fix"). Built on `feat/T-001-phase-3-independence`, in review
+- Status: APPROVED (developer, chat, "Approve it", 2026-12-14), with both recommended decisions. The SDK fix below was approved too (chat, "Approve the fix"). DONE: pull request 3 merged (`c3bb959`, 2026-12-14), CI passed on `05b7661`
 - Source: [T-001 plan](T-001-plugin-foundation.md), Phase 3. Written against `origin/feat/T-001-phase-2-plugins` (pull request 2, open, CI passed).
 - Starts after: pull request 2 is merged.
 
