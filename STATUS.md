@@ -5,7 +5,7 @@
 - Last developer approval: 2026-12-14, chat: "Approve and build" (Phase 1)
 - Last verified commit/diff: Phase 1 on `feat/T-001-plugin-foundation`, `verify.py --task T-001` PASS in Docker, 2026-12-14
 - Passing application tests: 47 end-to-end (API, OpenAPI, authentication, organization isolation through HTTP and SQL, command line)
-- Active blockers: license unconfirmed (ADR-004). No pull request yet. The developer's `.env` needs `POSTGRES_USER` and `POSTGRES_DB` (see `.env.example`)
+- Active blockers: license unconfirmed (ADR-004). No pull request yet.
 - Next action: developer reviews Phase 1. Phase 2 (plugin runtime) needs a plan and approval, and the proposed details in ADR-002
 
 ## Session log
