@@ -1,5 +1,5 @@
 import type { Principal, PluginDatabase, PluginSql } from "@openrahat/plugin-sdk";
-import { escapeIdentifier, Pool, type PoolClient, type QueryConfig } from "pg";
+import { escapeIdentifier, escapeLiteral, Pool, type PoolClient, type QueryConfig } from "pg";
 import { z } from "zod";
 import { pendingMigrations, readMigrations } from "./files";
 import type { Address, MigratablePlugin } from "./migrate";
@@ -60,18 +60,22 @@ export class PluginConnection implements PluginDatabase {
     let broken = false;
     try {
       await client.query("BEGIN");
-      await client.query("SELECT set_config('app.organization_id', $1, true)", [
-        who.organization.id,
-      ]);
+      // Not set_config: plugin roles may not run it, so SQL injected into a query cannot either.
+      const organization = escapeLiteral(who.organization.id);
+      await client.query(`SET LOCAL app.organization_id = ${organization}`);
       const result = await work(handle(client, () => open));
       open = false;
-      await client.query("COMMIT");
+      // A failed statement the plugin caught leaves the transaction aborted: COMMIT rolls back.
+      const { command } = await client.query("COMMIT");
+      if (command === "ROLLBACK") throw new Error("The transaction failed and was rolled back");
       return result;
     } catch (error) {
       open = false;
       await client.query("ROLLBACK").catch(() => (broken = true));
       throw error;
     } finally {
+      // Cursors, session settings and locks would otherwise reach the next organization.
+      await client.query("DISCARD ALL").catch(() => (broken = true));
       client.release(broken);
     }
   }

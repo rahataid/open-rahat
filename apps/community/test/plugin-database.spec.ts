@@ -1,5 +1,5 @@
 // The example plugin's isolation as the database enforces it: SQL as its role, no application code.
-import { Client } from "pg";
+import { Client, escapeLiteral } from "pg";
 import request from "supertest";
 import { pluginPassword } from "../../../packages/plugin-database/src/names";
 import { api, bearer, createOrganization } from "./helpers";
@@ -26,7 +26,7 @@ describe("plugin database isolation", () => {
   afterEach(() => db.query("ROLLBACK"));
 
   const use = (organizationId: string) =>
-    db.query("SELECT set_config('app.organization_id', $1, true)", [organizationId]);
+    db.query(`SET LOCAL app.organization_id = ${escapeLiteral(organizationId)}`);
   const rows = async (sql: string) => (await db.query<Record<string, unknown>>(sql)).rows;
 
   it("shows nothing without an organization", async () => {
@@ -62,6 +62,13 @@ describe("plugin database isolation", () => {
     ["SET ROLE openrahat_app", /permission denied/],
   ])("may not run: %s", async (sql, reason) => {
     await expect(db.query(sql)).rejects.toThrow(reason);
+  });
+
+  it.each([
+    "SELECT set_config('app.organization_id', gen_random_uuid()::text, true)",
+    "UPDATE pg_settings SET setting = 'x' WHERE name = 'search_path'",
+  ])("cannot change settings from inside a query: %s", async (sql) => {
+    await expect(db.query(sql)).rejects.toThrow(/permission denied for function set_config/);
   });
 
   it("is not superuser and cannot bypass row-level security", async () => {

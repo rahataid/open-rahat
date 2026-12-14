@@ -40,6 +40,8 @@ export class AuthGuard implements CanActivate {
       REQUIRED_PERMISSION,
       targets,
     );
+    // A plugin route that names no permission is closed: permissions are denied by default.
+    if (owner !== null && !required) throw new ForbiddenException();
     if (required && !principal.permissions.includes(required)) throw new ForbiddenException();
 
     request.principal = principal;

@@ -33,6 +33,8 @@ describe("import boundaries", () => {
     ["packages/plugin-notes/src/index.ts", "../../core/dist/index"],
     ["packages/core/src/index.ts", "pg"],
     ["packages/core/src/index.ts", "@openrahat/plugin-notes"],
+    ["packages/plugin-notes/src/index.ts", "./../../core/dist/index"],
+    ["packages/core/src/index.ts", "../../plugin-notes/dist/index"],
   ])("lint refuses %s importing %s", (file, name) => {
     expect(lint(file, importing(name))).toContain("no-restricted-imports");
   });
@@ -43,6 +45,15 @@ describe("import boundaries", () => {
     ["packages/core/src/index.ts", "@openrahat/plugin-sdk"],
   ])("lint allows %s importing %s", (file, name) => {
     expect(lint(file, importing(name))).toEqual([]);
+  });
+
+  it.each([
+    ["packages/plugin-notes/src/index.ts", "pg"],
+    ["packages/core/src/index.ts", "pg"],
+  ])("lint refuses %s importing %s at run time", (file, name) => {
+    expect(lint(file, `export const load = () => import("${name}");\n`)).toContain(
+      "no-restricted-syntax",
+    );
   });
 
   it("a plugin depends on the SDK alone", () => {

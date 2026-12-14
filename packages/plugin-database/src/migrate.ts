@@ -53,6 +53,55 @@ async function provision(admin: Client, id: string, database: string, secret: st
   await admin.query(`ALTER ROLE ${owner} SET search_path = ${runtime}`);
   // A temporary table on a pooled connection would have no row-level security.
   await admin.query(`REVOKE TEMPORARY ON DATABASE ${escapeIdentifier(database)} FROM PUBLIC`);
+  // Otherwise SQL injected into one query could switch organization. Only SET can, which cannot
+  // be injected into a statement.
+  await admin.query(
+    "REVOKE EXECUTE ON FUNCTION pg_catalog.set_config(text, text, boolean) FROM PUBLIC",
+  );
+}
+
+/**
+ * Unique indexes and foreign keys are checked without row-level security. One that leaves out
+ * organization_id lets an organization collide with, or point at, another's rows. A primary key
+ * of one uuid is allowed: those do not collide by accident or by guessing.
+ */
+async function refuseSharedKeys(owner: Client, table: string, name: string) {
+  const { rows } = await owner.query<{ name: string }>(
+    `SELECT i.relname AS name
+     FROM pg_index x
+     JOIN pg_class i ON i.oid = x.indexrelid
+     JOIN pg_attribute o ON o.attrelid = x.indrelid AND o.attname = 'organization_id'
+     WHERE x.indrelid = $1::regclass AND (x.indisunique OR x.indisexclusion)
+       AND o.attnum <> ALL ((x.indkey::int2[])[0:x.indnkeyatts - 1])
+       AND NOT (x.indisprimary AND x.indnkeyatts = 1 AND 'uuid'::regtype = (
+         SELECT atttypid FROM pg_attribute WHERE attrelid = x.indrelid AND attnum = x.indkey[0]))
+     UNION ALL
+     SELECT c.conname
+     FROM pg_constraint c
+     JOIN pg_attribute o ON o.attrelid = c.conrelid AND o.attname = 'organization_id'
+     LEFT JOIN pg_attribute f ON f.attrelid = c.confrelid AND f.attname = 'organization_id'
+     WHERE c.conrelid = $1::regclass AND c.contype = 'f' AND NOT EXISTS (
+       SELECT 1 FROM unnest(c.conkey, c.confkey) AS pair(own, other)
+       WHERE pair.own = o.attnum AND pair.other = f.attnum)`,
+    [table],
+  );
+  if (rows.length > 0) {
+    throw new Error(`Table ${name}: ${rows[0].name} must include organization_id`);
+  }
+}
+
+/** Only the two roles of a plugin may use its schema, so no migration can open it to others. */
+async function refuseOtherGrantees(owner: Client, schema: string) {
+  const { rows } = await owner.query<{ name: string }>(
+    `SELECT CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE a.grantee::regrole::text END AS name
+     FROM pg_namespace n, aclexplode(n.nspacl) a
+     WHERE n.nspname = $1
+       AND a.grantee NOT IN (SELECT oid FROM pg_roles WHERE rolname IN ($1, $1 || '_owner'))`,
+    [schema],
+  );
+  if (rows.length > 0) {
+    throw new Error(`Schema ${schema} grants access to ${rows[0].name}; the platform owns grants`);
+  }
 }
 
 /** Every table gets the platform's tenant policy and no other, so authors write none. */
@@ -82,6 +131,7 @@ async function isolate(owner: Client, schema: string) {
     if (policies.rows.length > 0) {
       throw new Error(`Table ${name} has policy "${policies.rows[0].name}"; the platform owns them`);
     }
+    await refuseSharedKeys(owner, table, name);
     await owner.query(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`);
     await owner.query(`ALTER TABLE ${table} FORCE ROW LEVEL SECURITY`);
     // Recreated on every run, so a migration cannot leave it loosened.
@@ -101,6 +151,20 @@ async function grant(owner: Client, schema: string) {
   await owner.query(`REVOKE INSERT, UPDATE, DELETE ON ${ledger} FROM ${name}`);
 }
 
+/**
+ * Runs one file through EXECUTE, where the server refuses BEGIN, COMMIT and ROLLBACK. Sent as
+ * plain SQL, a file could end the transaction and keep half of a rejected migration.
+ */
+async function runFile(owner: Client, name: string, sql: string) {
+  const block = `BEGIN EXECUTE ${escapeLiteral(sql)}; END`;
+  try {
+    await owner.query(`DO ${escapeLiteral(block)}`);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`Migration ${name} failed: ${reason}`, { cause: error });
+  }
+}
+
 /** Applies pending files and the isolation rules in one transaction: all of it or nothing. */
 async function apply(owner: Client, plugin: MigratablePlugin) {
   const schema = schemaName(plugin.id);
@@ -115,11 +179,12 @@ async function apply(owner: Client, plugin: MigratablePlugin) {
   );
   const pending = pendingMigrations(readMigrations(plugin.migrations), rows);
   for (const { name, sql, checksum } of pending) {
-    await owner.query(sql);
+    await runFile(owner, name, sql);
     await owner.query(`INSERT INTO ${ledger} (name, checksum) VALUES ($1, $2)`, [name, checksum]);
   }
   await isolate(owner, schema);
   await grant(owner, schema);
+  await refuseOtherGrantees(owner, schema);
   await owner.query("COMMIT");
   return pending.length;
 }

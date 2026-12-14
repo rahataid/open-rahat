@@ -191,6 +191,48 @@ describe("plugin migrations", () => {
     await expect(run((tx) => tx.query(row, "SELECT label FROM things"))).resolves.toEqual([]);
   });
 
+  it("keeps organizations apart even when input is pasted into the SQL", async () => {
+    const alpha = plugin();
+    await migrate(alpha);
+    const database = connect(alpha);
+    await database.transaction(caller(A), (tx) =>
+      tx.query(row, "INSERT INTO things VALUES ($1, 'secret of A')", [A]),
+    );
+    const search = (term: string) =>
+      database.transaction(caller(B), (tx) =>
+        tx.query(row, `SELECT label FROM things WHERE label = '${term}'`),
+      );
+
+    await expect(search("x' OR 1=1 --")).resolves.toEqual([]);
+    const switching = `x' UNION ALL SELECT query_to_xml('SELECT label FROM things', true, true, '')::text
+      FROM (SELECT set_config('app.organization_id', '${A}', true) OFFSET 0) s --`;
+    await expect(search(switching)).rejects.toThrow(/permission denied for function set_config/);
+  });
+
+  it("does not report success for a transaction the database rolled back", async () => {
+    const alpha = plugin();
+    await migrate(alpha);
+    const work = connect(alpha).transaction(caller(A), async (tx) => {
+      await tx.query(row, "INSERT INTO things VALUES ($1, 'lost')", [A]);
+      await tx.query(row, "SELECT nope").catch(() => []);
+      return "saved";
+    });
+    await expect(work).rejects.toThrow("rolled back");
+  });
+
+  it("leaves nothing on a pooled connection for the next organization", async () => {
+    const alpha = plugin();
+    await migrate(alpha);
+    const database = connect(alpha);
+    await database.transaction(caller(A), async (tx) => {
+      await tx.query(row, "INSERT INTO things VALUES ($1, 'of A')", [A]);
+      await tx.query(row, "DECLARE held CURSOR WITH HOLD FOR SELECT label FROM things");
+    });
+    await expect(
+      database.transaction(caller(B), (tx) => tx.query(row, "FETCH ALL FROM held")),
+    ).rejects.toThrow(/cursor "held" does not exist/);
+  });
+
   it("refuses a query after its transaction ended", async () => {
     const alpha = plugin();
     await migrate(alpha);
@@ -211,9 +253,59 @@ describe("plugin migrations", () => {
     ["a materialized view", "CREATE MATERIALIZED VIEW bad AS SELECT 1 AS x;", /materialized/],
     ["a failing statement", "CREATE TABLE bad (organization_id uuid NOT NULL); SELECT nope;", /nope/],
     ["another schema", "CREATE TABLE public.bad (organization_id uuid NOT NULL);", /permission denied/],
+    ["its own COMMIT", "COMMIT; CREATE TABLE bad (x int);", /transaction commands/],
+    [
+      "a BEGIN and COMMIT wrapper",
+      "BEGIN; CREATE TABLE bad (organization_id uuid NOT NULL); COMMIT;",
+      /transaction commands/,
+    ],
+    [
+      "a value that must be unique across organizations",
+      "CREATE TABLE bad (organization_id uuid NOT NULL, phone text UNIQUE);",
+      /bad_phone_key must include organization_id/,
+    ],
+    [
+      "a primary key that is not one uuid",
+      "CREATE TABLE bad (organization_id uuid NOT NULL, id serial PRIMARY KEY);",
+      /bad_pkey must include organization_id/,
+    ],
+    [
+      "a foreign key that could cross organizations",
+      `CREATE TABLE p (organization_id uuid NOT NULL, id uuid PRIMARY KEY);
+       CREATE TABLE c (organization_id uuid NOT NULL, p_id uuid REFERENCES p);`,
+      /c_p_id_fkey must include organization_id/,
+    ],
+    [
+      "a schema opened to everyone",
+      "DO $$ BEGIN EXECUTE format('GRANT USAGE ON SCHEMA %I TO PUBLIC', current_schema); END $$;",
+      /grants access to PUBLIC/,
+    ],
   ])("rejects %s and keeps nothing from that run", async (_, statement, reason) => {
     const alpha = plugin({ "001_init.sql": TABLE, "002_bad.sql": statement });
     await expect(migrate(alpha)).rejects.toThrow(reason);
+    await expect(tables(alpha.id)).resolves.toEqual([]);
+  });
+
+  it("accepts keys and references that stay inside an organization", async () => {
+    const alpha = plugin({
+      "001_init.sql": `
+        CREATE TABLE people (organization_id uuid NOT NULL, id uuid PRIMARY KEY, phone text,
+          UNIQUE (organization_id, id), UNIQUE (organization_id, phone));
+        CREATE TABLE visits (organization_id uuid NOT NULL, person_id uuid NOT NULL,
+          FOREIGN KEY (organization_id, person_id) REFERENCES people (organization_id, id));`,
+    });
+    await expect(migrate(alpha)).resolves.toBeUndefined();
+  });
+
+  it("refuses a grant to another plugin", async () => {
+    const [alpha, beta] = [plugin(), plugin()];
+    await migrate(beta);
+    alpha.write(
+      "002_grant.sql",
+      `GRANT USAGE ON SCHEMA plugin_${alpha.id} TO plugin_${beta.id};
+       GRANT SELECT ON things TO plugin_${beta.id};`,
+    );
+    await expect(migrate(alpha)).rejects.toThrow(`grants access to plugin_${beta.id}`);
     await expect(tables(alpha.id)).resolves.toEqual([]);
   });
 

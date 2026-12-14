@@ -72,6 +72,25 @@ describe("plugin boot checks", () => {
     await expect(started.exited).resolves.toBe(1);
   });
 
+  it("serves no plugin route that asks for no permission", async () => {
+    const started = boot(`
+      class Open { get() { return {}; } }
+      sdk.Controller()(Open);
+      sdk.Get("open")(Open.prototype, "get", Object.getOwnPropertyDescriptor(Open.prototype, "get"));
+      class Outer {}
+      sdk.Module({ controllers: [Open] })(Outer);
+      return [{ ...notes, module: Outer }];
+    `);
+    try {
+      const url = await started.listening;
+      const { token } = await createOrganization();
+      await request(url).put("/activations/notes").set(bearer(token)).expect(204);
+      await request(url).get("/plugins/notes/open").set(bearer(token)).expect(403);
+    } finally {
+      started.child.kill();
+    }
+  });
+
   it("does not serve a controller from a module the plugin's module imports", async () => {
     // It would be mounted outside /plugins/notes, where no activation check could apply.
     const started = boot(`
