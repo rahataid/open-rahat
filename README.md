@@ -29,6 +29,12 @@ For editor types, install and build locally once, and again after dependencies o
 pnpm install --frozen-lockfile && pnpm build
 ```
 
+To lint before each commit, turn on the git hook once per clone. It needs the local install above; `git commit --no-verify` skips it.
+
+```bash
+git config core.hooksPath .githooks
+```
+
 | Path | Holds |
 |---|---|
 | `apps/community` | the Community distribution (composition root) and its end-to-end tests |

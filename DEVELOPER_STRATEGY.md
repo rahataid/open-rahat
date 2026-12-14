@@ -29,6 +29,7 @@ Stated by the developer in chat. Claude adds or updates a row whenever a design 
 | 2026-12-14 | Community and Cloud are thin composition roots over one engine. The Cloud control plane stays in this workspace with its own build (ADR-001). |
 | 2026-12-14 | Native plugins are trusted and reviewed; isolation between plugins and organizations uses database privileges and row-level security (ADR-002). |
 | 2026-12-14 | Code uses double quotes; `.prettierrc` holds the editor's format settings. |
+| 2026-12-14 | A git `pre-commit` hook runs lint locally (`.githooks/`, no extra dependency). CI stays the gate. |
 | 2026-12-14 | Keep it minimal: no unnecessary abstractions or dependencies, and no scaffolding for future features. |
 
 ## Issue approval

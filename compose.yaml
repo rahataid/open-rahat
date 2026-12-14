@@ -24,6 +24,7 @@ services:
       # Read-only, so nothing installed in the container can plant a hook that later runs on the host.
       - ./.git:/workspace/.git:ro
       - ./.claude:/workspace/.claude:ro
+      - ./.githooks:/workspace/.githooks:ro
       # Keep the image's installed dependencies on top of the bind mount. One line per package.
       - /workspace/node_modules
       - /workspace/apps/community/node_modules
