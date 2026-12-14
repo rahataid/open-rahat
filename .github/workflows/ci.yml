@@ -22,6 +22,7 @@ jobs:
       POSTGRES_DB: openrahat
       POSTGRES_PASSWORD: ci-only-owner
       APP_DB_PASSWORD: ci-only-app
+      PLUGIN_DB_SECRET: ci-only-plugin-secret
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

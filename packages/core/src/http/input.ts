@@ -5,6 +5,8 @@ import {
   type ExecutionContext,
   type PipeTransform,
 } from "@nestjs/common";
+import { ROUTE_ARGS_METADATA } from "@nestjs/common/constants";
+import { RouteParamtypes } from "@nestjs/common/enums/route-paramtypes.enum";
 import { createZodValidationPipe } from "nestjs-zod";
 import { ZodError } from "zod";
 import type { HttpRequest } from "../auth/decorators";
@@ -30,19 +32,29 @@ export class InputValidationPipe implements PipeTransform {
   }
 }
 
+/** Whether the handler has an `@Body()` parameter. */
+function declaresBody(context: ExecutionContext): boolean {
+  const parameters = Reflect.getMetadata(
+    ROUTE_ARGS_METADATA,
+    context.getClass(),
+    context.getHandler().name,
+  ) as object | undefined;
+  return Object.keys(parameters ?? {}).some((key) => key.startsWith(`${RouteParamtypes.BODY}:`));
+}
+
 /** Refuses input a route does not declare, which the pipe never sees. */
 // shortcut: no route takes query parameters yet, so every query string is refused;
 // allow them per route when one does.
 @Injectable()
 export class UndeclaredInputGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
-    const { method, query, body } = context.switchToHttp().getRequest<HttpRequest>();
+    const { query, body } = context.switchToHttp().getRequest<HttpRequest>();
     const issues = Object.keys(query).map((path) => ({
       path,
       message: "Query parameters are not accepted",
     }));
-    const bodyless = method === "GET" || method === "DELETE";
-    if (bodyless && typeof body === "object" && body !== null && Object.keys(body).length > 0) {
+    const sent = typeof body === "object" && body !== null && Object.keys(body).length > 0;
+    if (sent && !declaresBody(context)) {
       issues.push({ path: "", message: "A request body is not accepted" });
     }
     if (issues.length > 0) throw validationError(issues);

@@ -27,6 +27,7 @@ services:
       DB_NAME: "${POSTGRES_DB:?set it in .env}"
       POSTGRES_USER: "${POSTGRES_USER:?set it in .env}"
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set it in .env}"
+      PLUGIN_DB_SECRET: "${PLUGIN_DB_SECRET:?set it in .env}"
     depends_on:
       db: { condition: service_healthy }
 
@@ -42,6 +43,7 @@ services:
       DB_HOST: db
       DB_NAME: "${POSTGRES_DB:?set it in .env}"
       APP_DB_PASSWORD: "${APP_DB_PASSWORD:?set it in .env}"
+      PLUGIN_DB_SECRET: "${PLUGIN_DB_SECRET:?set it in .env}"
     depends_on:
       db: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
@@ -50,6 +52,23 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
+
+  # For migration tests, which need an owner password. Holds nothing and keeps nothing: it has no
+  # port and no volume, so the password below is not a secret.
+  db-test:
+    profiles: [verify]
+    image: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
+    environment:
+      POSTGRES_USER: test_owner
+      POSTGRES_PASSWORD: throwaway
+      POSTGRES_DB: plugin_test
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "test_owner", "-d", "plugin_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
   verify:
     profiles: [verify] # `docker compose up` starts the app only
@@ -68,6 +87,8 @@ services:
       - /workspace/node_modules
       - /workspace/apps/community/node_modules
       - /workspace/packages/core/node_modules
+      - /workspace/packages/plugin-database/node_modules
+      - /workspace/packages/plugin-sdk/node_modules
     user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}" # on Linux: LOCAL_UID=$(id -u) LOCAL_GID=$(id -g)
     environment:
       HOME: /tmp
@@ -78,7 +99,13 @@ services:
       DB_HOST: db
       DB_NAME: "${POSTGRES_DB:?set it in .env}"
       APP_DB_PASSWORD: "${APP_DB_PASSWORD:?set it in .env}"
+      PLUGIN_DB_SECRET: "${PLUGIN_DB_SECRET:?set it in .env}"
+      TEST_DB_HOST: db-test
+      TEST_DB_NAME: plugin_test
+      TEST_DB_USER: test_owner
+      TEST_DB_PASSWORD: throwaway
     depends_on:
+      db-test: { condition: service_healthy }
       community: { condition: service_healthy }
     command: ["python3", "scripts/verify.py", "--task", "${TASK:-LOCAL}"]
 

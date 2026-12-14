@@ -8,7 +8,7 @@ import {
 import { createZodDto, ZodResponse } from "nestjs-zod";
 import { ErrorDto, ValidationErrorDto } from "../http/errors";
 import { CurrentPrincipal } from "./decorators";
-import { meSchema, type Me } from "./me.schemas";
+import { meSchema, type Caller } from "./me.schemas";
 
 class MeDto extends createZodDto(meSchema) {}
 
@@ -20,7 +20,7 @@ class MeDto extends createZodDto(meSchema) {}
 export class MeController {
   @Get()
   @ZodResponse({ status: 200, type: MeDto })
-  get(@CurrentPrincipal() principal: Me) {
+  get(@CurrentPrincipal() principal: Caller) {
     return principal;
   }
 }

@@ -6,5 +6,8 @@
   "files": ["dist"],
   "dependencies": {
     "@openrahat/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@openrahat/plugin-sdk": "workspace:*"
   }
 }

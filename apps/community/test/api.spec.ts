@@ -6,7 +6,7 @@ import type { OpenAPIV3 } from "openapi-types";
 import request, { type Response } from "supertest";
 import { addMember, api, bearer, createOrganization, newEmail } from "./helpers";
 
-type Method = "get" | "post" | "delete";
+type Method = "get" | "post" | "put" | "delete";
 
 describe("Community API", () => {
   let document: OpenAPIV3.Document;
@@ -20,7 +20,7 @@ describe("Community API", () => {
 
   const operations = () =>
     Object.entries(resolved.paths).flatMap(([path, item]) =>
-      (["get", "post", "delete"] as const).flatMap((method) => {
+      (["get", "post", "put", "delete"] as const).flatMap((method) => {
         const operation = item?.[method];
         return operation ? [{ name: `${method} ${path}`, path, operation }] : [];
       }),
@@ -38,14 +38,20 @@ describe("Community API", () => {
 
   it("documents every route, with bearer security on all but health", () => {
     expect(document.info.title).toBe("OpenRahat Community");
-    expect(operations().map(({ name }) => name)).toEqual([
-      "get /health",
-      "get /me",
-      "get /members",
-      "post /members",
-      "get /members/{id}",
-      "delete /members/{id}",
-    ]);
+    const names = operations().map(({ name }) => name);
+    expect(names.sort()).toEqual(
+      [
+        "get /health",
+        "get /me",
+        "get /members",
+        "post /members",
+        "get /members/{id}",
+        "delete /members/{id}",
+        "get /plugins",
+        "put /activations/{pluginId}",
+        "delete /activations/{pluginId}",
+      ].sort(),
+    );
     expect(document.components?.securitySchemes).toHaveProperty("bearer");
     for (const { path, operation } of operations()) {
       expect(operation.security).toEqual(path === "/health" ? undefined : [{ bearer: [] }]);
@@ -117,5 +123,13 @@ describe("Community API", () => {
     check("post", "/members", await post(admin, {}), 400);
     check("post", "/members", await post(bearer(member.token), body), 403);
     check("delete", "/members/{id}", await request(api).delete(own).set(admin), 204);
+    check("get", "/plugins", await request(api).get("/plugins").set(admin), 200);
+    for (const method of ["put", "delete"] as const) {
+      const call = (id: string, auth: Record<string, string>) =>
+        request(api)[method](`/activations/${id}`).set(auth);
+      check(method, "/activations/{pluginId}", await call("nothing", admin), 404);
+      check(method, "/activations/{pluginId}", await call("Not-An-Id", admin), 400);
+      check(method, "/activations/{pluginId}", await call("nothing", {}), 401);
+    }
   });
 });

@@ -1,37 +1,14 @@
 import {
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
 import type { Me } from "../auth/me.schemas";
-import { rolePermissions } from "../auth/permissions";
 import { hashToken, newToken } from "../auth/tokens";
-import { Database, isPrismaError, isWriteConflict, type Tx } from "../database/database";
-import {
-  roleSchema,
-  type CreatedMember,
-  type CreateMember,
-  type Member,
-  type Role,
-} from "./members.schemas";
+import { Database, isPrismaError, isWriteConflict } from "../database/database";
+import type { CreatedMember, CreateMember, Member, Role } from "./members.schemas";
+import { holdPermission } from "./hold";
 import { findOrCreateUser } from "./users";
-
-const managingRoles = roleSchema.options.filter((role) =>
-  rolePermissions[role].includes("members.manage"),
-);
-
-/**
- * The guard checked the caller in an earlier transaction. This checks again and locks their row
- * until commit, so they cannot be removed between the check and the writes that follow.
- */
-async function holdManager(tx: Tx, organizationId: string, membershipId: string) {
-  const { count } = await tx.membership.updateMany({
-    where: { id: membershipId, organizationId, revokedAt: null, role: { in: managingRoles } },
-    data: { revokedAt: null },
-  });
-  if (count === 0) throw new ForbiddenException();
-}
 
 interface Row {
   id: string;
@@ -82,7 +59,7 @@ export class MembersService {
 
     try {
       return await this.db.transaction({ organizationId, userEmail: email }, async (tx) => {
-        await holdManager(tx, organizationId, principal.membership.id);
+        await holdPermission(tx, organizationId, principal.membership.id, "members.manage");
         const user = await findOrCreateUser(tx, email);
         const existing = await tx.membership.findUnique({
           where: { organizationId_userId: { organizationId, userId: user.id } },
@@ -119,7 +96,7 @@ export class MembersService {
       await this.db.transaction({ organizationId }, async (tx) => {
         // Two admins removing each other deadlock on each other's row. PostgreSQL aborts one
         // after about a second, so one admin always remains.
-        await holdManager(tx, organizationId, callerId);
+        await holdPermission(tx, organizationId, callerId, "members.manage");
         const { count } = await tx.membership.updateMany({
           where: { id, organizationId, revokedAt: null },
           data: { revokedAt: new Date() },
