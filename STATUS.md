@@ -6,7 +6,7 @@
 - Last verified commit/diff: Phase 3 on `feat/T-001-phase-3-independence`, `verify.py --task T-001` PASS in Docker, 2026-12-14
 - Passing application tests: 131 (end-to-end HTTP, database isolation, plugin migrations, boot checks, import rules, the outside plugin)
 - Active blockers: license unconfirmed (ADR-004)
-- Next action: developer pushes the branch and reviews the pull request; adds `PLUGIN_DB_SECRET` to `.env`
+- Next action: developer pushes `feat/T-001-phase-3-independence` and reviews the pull request. Phase 4 has no plan yet
 
 ## Session log
 | Date | Task | Status | Evidence | Feedback / next |

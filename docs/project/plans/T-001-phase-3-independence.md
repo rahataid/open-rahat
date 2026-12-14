@@ -100,6 +100,7 @@ Run in a scratch copy of the Phase 2 branch; nothing in the repository changed.
 - **SDK fix** (approved in chat): one `PluginDatabase` token across copies. Built without it, `community-checkins` does not start.
 - The example names `zod` and `nestjs-zod` as peer dependencies too, so `tsc` can name their types.
 - ESLint no longer lints other sessions' checkouts under `.claude/worktrees/`, which failed the commit hook.
+- The README now points at port 5555, which `.env.example` sets; the developer chose to keep it.
 - `effect` overridden to 3.22.6. `pnpm audit`: the high is gone, 5 moderate remain in development tools; `--prod` clean.
 
 ### Reviews
