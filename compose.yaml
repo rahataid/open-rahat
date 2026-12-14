@@ -1,0 +1,39 @@
+name: openrahat
+
+services:
+  community:
+    build: { context: ., target: community }
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:${COMMUNITY_PORT:-3000}:3000"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  verify:
+    profiles: [verify] # `docker compose up` starts the app only
+    build: { context: ., target: verify }
+    init: true
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      # Read-only, so nothing installed in the container can plant a hook that later runs on the host.
+      - ./.git:/workspace/.git:ro
+      - ./.claude:/workspace/.claude:ro
+      # Keep the image's installed dependencies on top of the bind mount. One line per package.
+      - /workspace/node_modules
+      - /workspace/apps/community/node_modules
+      - /workspace/packages/core/node_modules
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}" # on Linux: LOCAL_UID=$(id -u) LOCAL_GID=$(id -g)
+    environment:
+      HOME: /tmp
+      VERIFY_IN_CONTAINER: "1"
+      TASK: "${TASK:-LOCAL}"
+      API_URL: http://community:3000
+    depends_on:
+      community: { condition: service_healthy }
+    command: ["python3", "scripts/verify.py", "--task", "${TASK:-LOCAL}"]

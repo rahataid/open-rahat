@@ -1,0 +1,16 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Lets `pnpm deploy` build the runtime image from the lockfile.
+injectWorkspacePackages: true
+
+# Dependency install scripts run only if allowed here. None are needed.
+allowBuilds:
+  '@nestjs/core': false # funding message
+  '@parcel/watcher': false # file watcher build, prebuilt binary is used
+  '@scarf/scarf': false # install analytics, pulled in by swagger-ui-dist
+  unrs-resolver: false # platform binary check, prebuilt package is used
+
+# `pnpm run` must not reinstall inside the verify container, where the source is a bind mount.
+verifyDepsBeforeRun: false

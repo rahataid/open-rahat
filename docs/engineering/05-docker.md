@@ -1,6 +1,6 @@
 # Docker: all services run in Docker once the project starts
 
-There are no Dockerfile, compose file or `.dockerignore` in this setup, and none should be added before there is a project. The rule below switches on in the task that scaffolds the project.
+This project has started (T-001), so `Dockerfile`, `compose.yaml` and `.dockerignore` exist. The rule below switches on in the task that scaffolds the project.
 
 ## When the project starts
 The scaffold task (planned with `/dev-start`, approved by the developer) must, in the same change:

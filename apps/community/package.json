@@ -1,0 +1,10 @@
+{
+  "name": "@openrahat/community",
+  "version": "0.1.0",
+  "private": true,
+  "main": "dist/main.js",
+  "files": ["dist"],
+  "dependencies": {
+    "@openrahat/core": "workspace:*"
+  }
+}

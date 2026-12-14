@@ -1,15 +1,43 @@
+# OpenRahat
+
+Open-source, plugin-first humanitarian platform backend. **Status: Phase 0 (scaffold).** It serves `/health`, Swagger UI and the OpenAPI document; plugins, organizations and Rahat Cloud are not built yet. Plan: [T-001](docs/project/plans/T-001-plugin-foundation.md). Decisions: [ADRs](docs/decisions/).
+
+## Run it
+Needs Docker with Compose v2 and `python3`.
+
+```bash
+docker compose up --build --wait
+```
+
+Then open <http://localhost:3000/docs> (OpenAPI: <http://localhost:3000/openapi.json>). Set `COMMUNITY_PORT` if 3000 is taken.
+
+Run every check (lint, typecheck, end-to-end tests, build) in Docker:
+
+```bash
+python3 scripts/verify.py --task LOCAL
+```
+
+```bash
+docker compose down
+```
+
+| Path | Holds |
+|---|---|
+| `apps/community` | the Community distribution (composition root) and its end-to-end tests |
+| `packages/core` | the shared engine |
+
 # Claude Code project setup
 
-A reusable, application-free starting point for building software with Claude Code. It gives a project:
+How work is done in this repository:
 
 - a **coding workflow** driven by slash commands (`/dev-*`), subagents and rules,
-- **checks behind one command** (`python3 scripts/verify.py`) that run in Docker from the moment the project starts,
+- **checks behind one command** (`python3 scripts/verify.py`) that run in Docker,
 - **CI** that runs the same command,
 - a **GitHub issue workflow**: draft, pull, refine, approve, implement,
 - an **environment preflight** that detects missing tools and plugins and asks before installing anything,
 - a **handoff file** so a stuck task can be resumed by a new session.
 
-There is no application code here and, on purpose, no Docker files yet. When the project starts, its scaffold task adds the Docker setup, and from then on every service is handled through Docker only. The design rules are in [`CLAUDE.md`](CLAUDE.md).
+The design rules are in [`CLAUDE.md`](CLAUDE.md).
 
 ## Contents
 1. [Requirements](#requirements)
@@ -86,7 +114,7 @@ You write the idea, approve the plan, answer decisions and merge. The agent does
 The agent writes `.claude/HANDOFF.md` when it is stuck. Before you close a session in the middle of a task, say "write the handoff": closing the window does not trigger it. For an approved task the handoff is committed and pushed with the work. To resume, switch to the task branch (`git fetch && git switch <branch>`), open Claude Code and run `/dev-start`.
 
 ## Where to add project details
-This repository is deliberately blank where the project goes. Fill these in, roughly in this order:
+Where project details live:
 
 | What | Where | Notes |
 |---|---|---|
@@ -181,7 +209,7 @@ flowchart TD
 **Statuses.** `status:planned` → `status:refined` → `status:approved` → `status:in-progress` → `status:in-review`, plus `status:blocked`. Feedback issues start as `status:open` and bugs as `status:needs-triage`. The full set and colors are in [`.github/labels.json`](.github/labels.json).
 
 ## Docker: all services run in Docker once the project starts
-There are **no Docker files today, and none should be added before there is a project.** The rule is already in place and switches on with the project:
+The rule switched on with T-001:
 
 1. **The scaffold task creates the Docker setup.** When `/dev-start` plans the project's first scaffold, the plan includes `Dockerfile`, `compose.yaml` (a `verify` service plus every application service and dependency, each with a healthcheck) and `.dockerignore`, and sets `"docker_required": true` in [`scripts/verify.config.json`](scripts/verify.config.json).
 2. **From then on, Docker only.** Services are started and tested through Docker, never installed or run directly on the host. Every change that adds a service, dependency, runtime, port, environment variable or healthcheck updates those files in the same change.
