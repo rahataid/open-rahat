@@ -2,6 +2,7 @@
   "name": "@openrahat/plugin-notes",
   "version": "0.1.0",
   "private": true,
+  "license": "MPL-2.0",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [

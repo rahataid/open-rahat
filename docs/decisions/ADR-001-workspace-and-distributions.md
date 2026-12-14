@@ -10,4 +10,5 @@
 - Alternatives considered: cloud features behind flags in one app (leaks commercial concerns into the engine); separate forks (they diverge).
 - Consequences: core never imports a plugin or Cloud code. Each image is built with `pnpm deploy`, so it holds only its app's dependencies.
 - Verification: the Community image is built from `@openrahat/community` alone. Import rules and their tests arrive with the first plugin (Phase 2).
+- Changed (2026-12-14, developer, chat): Rahat Cloud, with its control plane, will live in a private repository that takes changes from this one. This replaces "the Cloud control plane lives in this workspace". Core still imports no Cloud code. How the private repository takes this one in is not decided.
 - Note: supersedes the Nx choice in the earlier, removed ADR-002 (commit `2a33e4b`).

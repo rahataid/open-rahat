@@ -1,16 +1,18 @@
 # Current project status
-- State: IN REVIEW
-- Current phase: 3 (independent plugin development) of 5, [plan](docs/project/plans/T-001-phase-3-independence.md) built, in review
+- State: PLANNED
+- Current phase: 5 (validate) of 5, not planned in detail or approved. Phase 4 (Rahat Cloud) is deferred to a private repository; [phase 3](docs/project/plans/T-001-phase-3-independence.md) is done
 - Current task: T-001
 - Last developer approval: 2026-12-14, chat: "Approve it" (Phase 3 plan), "Approve the fix" (SDK token)
-- Last verified commit/diff: Phase 3 on `feat/T-001-phase-3-independence`, `verify.py --task T-001` PASS in Docker, 2026-12-14
+- Last verified commit/diff: Phase 3 on `feat/T-001-phase-3-independence`, `verify.py --task T-001` PASS in Docker, 2026-12-14; merged as `c3bb959`, CI passed
 - Passing application tests: 131 (end-to-end HTTP, database isolation, plugin migrations, boot checks, import rules, the outside plugin)
-- Active blockers: license unconfirmed (ADR-004)
-- Next action: developer pushes `feat/T-001-phase-3-independence` and reviews the pull request. Phase 4 has no plan yet
+- Active blockers: none
+- Next action: developer pushes `chore/open-source-license`; before community contributions: protect `main`, add a contributor guide and security policy; then plan phase 5
 
 ## Session log
 | Date | Task | Status | Evidence | Feedback / next |
 |---|---|---|---|---|
+| 2026-12-14 | MPL-2.0 license | IN REVIEW | `verify.py --task T-001` in Docker: PASS, 131 tests; the packed SDK and the Community image carry `LICENSE` | Not committed yet. Also records: Cloud goes to a private repository, phase 4 deferred |
+| 2026-12-14 | T-001 Phase 3 | DONE | Pull request 3 merged (`c3bb959`), CI passed on `05b7661` | T-001 stays open for phases 4 and 5 |
 | 2026-12-14 | T-001 Phase 3 | IN REVIEW | `verify.py --task T-001` in Docker: PASS, 131 tests, both distributions. Without the SDK token fix the second one does not start | Security review: no critical, high or medium; four low, two fixed, two documented. Not run: CI on Linux |
 | 2026-12-14 | T-001 Phase 2 | DONE | Pull request 2 merged (`d140eae`), CI passed on `541ecf2` | T-001 stays open for phases 3 to 5 |
 | 2026-12-14 | T-001 Phase 2 | IN REVIEW | `verify.py --task T-001` in Docker: PASS, 122 tests. Removing the activation check, the unknown-controller check or forced row-level security made their tests fail. A database from `main` upgraded and its token still worked | Security review: one high (SQL injection in a plugin query crossed organizations), two medium, two low; QA: two criteria not met. Fixed, with tests that failed first. A re-check found the high closed and two more lows: one fixed (its test was not seen failing), one documented (dynamic SQL inside a plugin database function). `pnpm audit --prod` clean. Not run: CI on Linux |

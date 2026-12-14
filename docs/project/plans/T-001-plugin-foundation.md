@@ -1,6 +1,6 @@
 # Plan: T-001 Plugin-based backend foundation
 
-- Status: Phase 0 accepted (developer, chat, 2026-12-14). [Phase 1](T-001-phase-1-core.md) done: merged by the developer in pull request 1 (2026-12-14), CI passed. [Phase 2](T-001-phase-2-plugins.md) approved (developer, chat, 2026-12-14). Later phases are not approved.
+- Status: Phase 0 accepted (developer, chat, 2026-12-14). [Phase 1](T-001-phase-1-core.md) done: merged by the developer in pull request 1 (2026-12-14), CI passed. [Phase 2](T-001-phase-2-plugins.md) approved (developer, chat, 2026-12-14). [Phase 3](T-001-phase-3-independence.md) done (pull request 3). Phase 4 (Cloud) is deferred and will be built in a private repository (developer, chat, 2026-12-14). Phase 5 is not approved.
 - Source: developer request in chat, 2026-12-14
 
 ## Goal

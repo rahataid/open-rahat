@@ -47,6 +47,9 @@ Stated by the developer in chat. Claude adds or updates a row whenever a design 
 | 2026-12-14 | The outside plugin `checkins` is installed only in a second distribution built for verification; the default Community image stays as it is (Phase 3 plan). |
 | 2026-12-14 | Every copy of the SDK hands out the same `PluginDatabase` injection token, so an outside plugin with its own copy still gets its database (ADR-002). |
 | 2026-12-14 | The high `effect` advisory is fixed with a pnpm override, dropped when Prisma updates (Phase 3 plan). |
+| 2026-12-14 | Work focuses on the open-source version for now; Rahat Cloud is decided later. |
+| 2026-12-14 | Rahat Cloud will be a private repository. The community will develop this one, and its changes will flow into Rahat Cloud (ADR-001). |
+| 2026-12-14 | The open-source repository is licensed under MPL-2.0 (ADR-004). |
 
 ## Issue approval
 

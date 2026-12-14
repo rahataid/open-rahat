@@ -21,7 +21,8 @@ COPY packages/plugin-sdk/package.json packages/plugin-sdk/
 RUN pnpm install --frozen-lockfile
 
 FROM deps AS build
-COPY tsconfig.base.json tsconfig.json ./
+# pnpm puts the root LICENSE into every package it packs.
+COPY LICENSE tsconfig.base.json tsconfig.json ./
 COPY apps apps
 COPY packages packages
 RUN pnpm build && pnpm --filter @openrahat/community deploy --prod /app
@@ -29,9 +30,10 @@ RUN pnpm build && pnpm --filter @openrahat/community deploy --prod /app
 # A plugin built as someone outside this repository would: from the packed SDK, in its own folder.
 FROM build AS sdk-pack
 RUN cd packages/plugin-sdk && pnpm pack --pack-destination /packed
-# The SDK that leaves the repository holds its built files and manifest, nothing else.
+# The SDK that leaves the repository holds its built files, manifest and license, nothing else.
 RUN tar -tzf /packed/openrahat-plugin-sdk-0.1.0.tgz > /tmp/packed-files \
- && ! grep -qvE '^package/(dist/|package\.json$)' /tmp/packed-files
+ && ! grep -qvE '^package/(dist/|package\.json$|LICENSE$)' /tmp/packed-files \
+ && grep -qx package/LICENSE /tmp/packed-files
 
 FROM base AS checkins
 WORKDIR /plugin
@@ -63,6 +65,7 @@ FROM ${NODE_IMAGE} AS community
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=distribution /app .
+COPY LICENSE ./
 USER node
 # The outside plugin from examples/ is only ever in the distribution that adds it.
 ARG DISTRIBUTION
