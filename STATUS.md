@@ -5,7 +5,7 @@
 - Last developer approval: 2026-12-14, chat: Phase 0 accepted; plan Phase 1
 - Last verified commit/diff: Phase 0 on `feat/T-001-plugin-foundation`, `verify.py --task T-001` PASS in Docker, 2026-12-14
 - Passing application tests: 3 end-to-end (health, Swagger UI, OpenAPI)
-- Active blockers: license unconfirmed (ADR-004); Phase 0 not pushed
+- Active blockers: license unconfirmed (ADR-004). Phase 0 is pushed; no pull request yet
 - Next action: developer reviews and approves the Phase 1 plan
 
 ## Session log
