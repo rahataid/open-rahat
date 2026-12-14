@@ -20,6 +20,8 @@ services:
 
   migrate:
     build: { context: ., target: migrate }
+    # Always build: an image of the same name, from older code or another project, is never reused.
+    pull_policy: build
     environment:
       DB_HOST: db
       DB_NAME: "${POSTGRES_DB:?set it in .env}"
@@ -29,6 +31,7 @@ services:
       db: { condition: service_healthy }
 
   community:
+    pull_policy: build
     build: { context: ., target: community }
     init: true
     read_only: true
