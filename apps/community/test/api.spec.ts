@@ -1,12 +1,10 @@
 // End-to-end: real HTTP against the running Community container (API_URL), no in-process app.
 import { randomUUID } from "node:crypto";
 import SwaggerParser from "@apidevtools/swagger-parser";
-import Ajv from "ajv";
 import type { OpenAPIV3 } from "openapi-types";
-import request, { type Response } from "supertest";
+import request from "supertest";
+import { contract, type Method } from "./contract";
 import { addMember, api, bearer, createOrganization, newEmail } from "./helpers";
-
-type Method = "get" | "post" | "put" | "delete";
 
 describe("Community API", () => {
   let document: OpenAPIV3.Document;
@@ -20,9 +18,9 @@ describe("Community API", () => {
 
   const operations = () =>
     Object.entries(resolved.paths).flatMap(([path, item]) =>
-      (["get", "post", "put", "delete"] as const).flatMap((method) => {
+      (["get", "post", "put", "delete"] satisfies Method[]).flatMap((method) => {
         const operation = item?.[method];
-        return operation ? [{ name: `${method} ${path}`, path, operation }] : [];
+        return operation ? [{ name: `${method} ${path}`, method, path, operation }] : [];
       }),
     );
 
@@ -98,23 +96,16 @@ describe("Community API", () => {
     expect(bodies.flatMap(({ name, schema }) => loose(schema, name))).toEqual([]);
   });
 
-  it("answers with what the document says, for successes and errors", async () => {
-    const ajv = new Ajv({ strict: false, validateFormats: false });
-    const check = (method: Method, path: string, response: Response, status: number) => {
-      expect(response.status).toBe(status);
-      const documented = resolved.paths[path]?.[method]?.responses[String(status)] as
-        | OpenAPIV3.ResponseObject
-        | undefined;
-      expect(documented).toBeDefined();
-      const schema = documented?.content?.["application/json"]?.schema;
-      if (!schema) {
-        expect(response.text).toBe("");
-        return;
-      }
-      const validate = ajv.compile(schema);
-      validate(response.body);
-      expect(validate.errors).toBeNull();
-    };
+  // Every built-in role holds the read permission, so no request can be refused for lacking it.
+  const unreachable = [
+    "get /members 403",
+    "get /members/{id} 403",
+    "get /plugins/notes 403",
+    "get /plugins/notes/{id} 403",
+  ];
+
+  it("gives every documented answer, each as the document says", async () => {
+    const { check, unchecked } = contract(resolved);
 
     const org = await createOrganization();
     const admin = bearer(org.token);
@@ -151,6 +142,7 @@ describe("Community API", () => {
       request(api).post("/plugins/notes").set(auth).send(payload);
     const reader = bearer((await addMember(org.token)).token);
     check("get", "/plugins/notes", await list(), 404);
+    check("post", "/plugins/notes", await write(admin, { text: "too early" }), 404);
     check("put", "/activations/{pluginId}", await request(api).put("/activations/notes").set(admin), 204);
     check("put", "/activations/{pluginId}", await request(api).put("/activations/notes").set(reader), 403);
     check("post", "/plugins/notes", await write(admin, { text: "hello" }), 201);
@@ -161,7 +153,23 @@ describe("Community API", () => {
     const one = (id: string) => request(api).get(`/plugins/notes/${id}`).set(admin);
     check("get", "/plugins/notes/{id}", await one(note.id), 200);
     check("get", "/plugins/notes/{id}", await one(randomUUID()), 404);
+    const remove = (id: string, auth: Record<string, string>) =>
+      request(api).delete(`/members/${id}`).set(auth);
+    const myself = (await request(api).get("/me").set(admin)).body as { membership: { id: string } };
+    check("delete", "/members/{id}", await remove(myself.membership.id, admin), 409);
+    check("delete", "/members/{id}", await remove(randomUUID(), admin), 404);
+    check("delete", "/members/{id}", await remove(randomUUID(), reader), 403);
+    const refused = await request(api).delete("/activations/notes").set(reader);
+    check("delete", "/activations/{pluginId}", refused, 403);
+    // Every route refuses a query it does not declare, and all but health an unknown caller.
+    for (const { method, path } of operations()) {
+      const url = path.replace("{id}", randomUUID()).replace("{pluginId}", "notes");
+      check(method, path, await request(api)[method](`${url}?x=1`).set(admin), 400);
+      if (path !== "/health") check(method, path, await request(api)[method](url), 401);
+    }
+
     const off = await request(api).delete("/activations/notes").set(admin);
     check("delete", "/activations/{pluginId}", off, 204);
+    expect(unchecked()).toEqual(unreachable);
   });
 });
