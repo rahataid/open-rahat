@@ -1,7 +1,7 @@
 name: openrahat
 
 services:
-  db:
+  db: &db
     image: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
     environment:
       POSTGRES_USER: "${POSTGRES_USER:?set it in .env}"
@@ -18,11 +18,11 @@ services:
       timeout: 3s
       retries: 20
 
-  migrate:
+  migrate: &migrate
     build: { context: ., target: migrate }
     # Always build: an image of the same name, from older code or another project, is never reused.
     pull_policy: build
-    environment:
+    environment: &migrate-env
       DB_HOST: db
       DB_NAME: "${POSTGRES_DB:?set it in .env}"
       POSTGRES_USER: "${POSTGRES_USER:?set it in .env}"
@@ -31,7 +31,7 @@ services:
     depends_on:
       db: { condition: service_healthy }
 
-  community:
+  community: &community
     pull_policy: build
     build: { context: ., target: community }
     init: true
@@ -39,7 +39,7 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     ports: ["127.0.0.1:${COMMUNITY_PORT:-3000}:3000"]
-    environment:
+    environment: &community-env
       DB_HOST: db
       DB_NAME: "${POSTGRES_DB:?set it in .env}"
       APP_DB_PASSWORD: "${APP_DB_PASSWORD:?set it in .env}"
@@ -52,6 +52,37 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
+
+  # A second Community, with the outside plugin from examples/ added. Built and run for the tests
+  # only, on its own throwaway database. Its own network: the outside plugin's code, which holds the
+  # same .env values, cannot reach the database above.
+  db-checkins:
+    <<: *db
+    profiles: [verify]
+    networks: [checkins]
+    volumes: ["./db/init:/docker-entrypoint-initdb.d:ro"]
+    tmpfs:
+      - /var/lib/postgresql
+
+  migrate-checkins:
+    <<: *migrate
+    profiles: [verify]
+    build: { context: ., target: migrate, args: { DISTRIBUTION: build-checkins } }
+    networks: [checkins]
+    environment: { <<: *migrate-env, DB_HOST: db-checkins }
+    depends_on:
+      db-checkins: { condition: service_healthy }
+
+  community-checkins:
+    <<: *community
+    profiles: [verify]
+    build: { context: ., target: community, args: { DISTRIBUTION: build-checkins } }
+    ports: []
+    networks: [checkins]
+    environment: { <<: *community-env, DB_HOST: db-checkins }
+    depends_on:
+      db-checkins: { condition: service_healthy }
+      migrate-checkins: { condition: service_completed_successfully }
 
   # For migration tests, which need an owner password. Holds nothing and keeps nothing: it has no
   # port and no volume, so the password below is not a secret.
@@ -74,6 +105,7 @@ services:
     profiles: [verify] # `docker compose up` starts the app only
     build: { context: ., target: verify }
     init: true
+    networks: [default, checkins]
     working_dir: /workspace
     volumes:
       - .:/workspace
@@ -96,6 +128,9 @@ services:
       VERIFY_IN_CONTAINER: "1"
       TASK: "${TASK:-LOCAL}"
       API_URL: http://community:3000
+      # The distribution with the outside plugin, and the database its command line writes to.
+      CHECKINS_API_URL: http://community-checkins:3000
+      CHECKINS_DB_HOST: db-checkins
       # For the command line and the direct SQL checks; the app role only, never the owner.
       DB_HOST: db
       DB_NAME: "${POSTGRES_DB:?set it in .env}"
@@ -108,7 +143,11 @@ services:
     depends_on:
       db-test: { condition: service_healthy }
       community: { condition: service_healthy }
+      community-checkins: { condition: service_healthy }
     command: ["python3", "scripts/verify.py", "--task", "${TASK:-LOCAL}"]
+
+networks:
+  checkins:
 
 volumes:
   db-data:

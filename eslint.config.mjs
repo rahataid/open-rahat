@@ -3,7 +3,8 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
-  globalIgnores(["**/dist/", "**/generated/", ".artifacts/"]),
+  // `.claude/worktrees/` holds other sessions' checkouts, not this one's code.
+  globalIgnores(["**/dist/", "**/generated/", ".artifacts/", ".claude/worktrees/"]),
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
   // Type-aware rules catch inferred `any` as well as written `any`.
@@ -16,6 +17,9 @@ export default defineConfig(
     },
   },
   { files: ["**/*.{js,mjs}"], extends: [tseslint.configs.disableTypeChecked] },
+  // Examples are projects of their own, not installed here: no type information, and `tsc` checks
+  // their types in the image.
+  { files: ["examples/**/*.ts"], extends: [tseslint.configs.disableTypeChecked] },
   // Core keeps one data path and one validation library (ADR-002, ADR-005).
   {
     files: ["packages/core/src/**/*.ts"],
@@ -48,7 +52,7 @@ export default defineConfig(
   },
   // A plugin sees the platform only through the SDK.
   {
-    files: ["packages/plugin-*/src/**/*.ts"],
+    files: ["packages/plugin-*/src/**/*.ts", "examples/plugin-*/src/**/*.ts"],
     ignores: ["packages/plugin-sdk/**", "packages/plugin-database/**"],
     rules: {
       "no-restricted-imports": [

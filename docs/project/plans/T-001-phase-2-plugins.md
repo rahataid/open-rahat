@@ -1,6 +1,6 @@
 # Plan: T-001 Phase 2, plugin runtime and public SDK
 
-- Status: APPROVED (developer, chat, 2026-12-14); built, in review
+- Status: DONE (pull request 2 merged, 2026-12-14); approved by the developer in chat, 2026-12-14
 - Source: [T-001 plan](T-001-plugin-foundation.md), Phase 2. Phase 1 merged in pull request 1.
 - Decisions: [ADR-002](../../decisions/ADR-002-plugin-model-and-data.md) (plugins, data), [ADR-005](../../decisions/ADR-005-validation-with-zod.md) (Zod), [ADR-006](../../decisions/ADR-006-identity-and-organizations.md) (identity), [ADR-007](../../decisions/ADR-007-service-connection-logging.md) (connection logs).
 

@@ -13,7 +13,7 @@ import {
   SwaggerModule,
 } from "@nestjs/swagger";
 import { PluginDatabase } from "@openrahat/plugin-sdk";
-import { cleanupOpenApiDoc, ZodSerializerInterceptor } from "nestjs-zod";
+import { ZodSerializerInterceptor } from "nestjs-zod";
 import { AuthGuard } from "./auth/auth.guard";
 import { AuthService } from "./auth/auth.service";
 import { MeController } from "./auth/me.controller";
@@ -23,6 +23,7 @@ import { BadRequestShapeFilter, ErrorDto, ValidationErrorDto } from "./http/erro
 import { InputValidationPipe, UndeclaredInputGuard } from "./http/input";
 import { MembersController } from "./members/members.controller";
 import { MembersService } from "./members/members.service";
+import { openApiDocument } from "./plugins/document";
 import { InstalledPlugins } from "./plugins/installed";
 import { loadPlugins } from "./plugins/load";
 import { PluginsController } from "./plugins/plugins.controller";
@@ -106,7 +107,7 @@ export async function createApp({
   SwaggerModule.setup(
     "docs",
     app,
-    () => cleanupOpenApiDoc(SwaggerModule.createDocument(app, config)),
+    () => openApiDocument(app, config, CoreModule, installed.plugins),
     { jsonDocumentUrl: "openapi.json" },
   );
   return app;

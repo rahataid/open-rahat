@@ -21,6 +21,7 @@
 - A plugin declares which built-in roles get each of its permissions; they apply only while the organization has it active.
 - Plugin role passwords are derived from one `.env` value, `PLUGIN_DB_SECRET`.
 - The SDK re-exports the NestJS and Zod pieces a plugin needs, so plugins import only the SDK.
+- An outside plugin names the SDK as a peer dependency. `pnpm deploy` can still install a second copy, so the `PluginDatabase` injection token is registered under `Symbol.for` and every copy hands out the same one (developer, chat, 2026-12-14).
 
 ## Added in the Phase 2 security review (not part of the accepted decisions; for the developer's review)
 - `set_config` is revoked from `PUBLIC` and granted to `openrahat_app` alone; the platform sets a plugin's organization with `SET LOCAL`. Before this, SQL injected into one plugin query could switch organization. SQL a plugin builds itself can still `SET` it: on purpose, or by pasting input into dynamic SQL inside a database function (`EXECUTE` there takes several statements).

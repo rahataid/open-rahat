@@ -1,16 +1,18 @@
 # Current project status
 - State: IN REVIEW
-- Current phase: 2 (plugin runtime) of 5, [plan](docs/project/plans/T-001-phase-2-plugins.md) built, in review
+- Current phase: 3 (independent plugin development) of 5, [plan](docs/project/plans/T-001-phase-3-independence.md) built, in review
 - Current task: T-001
-- Last developer approval: 2026-12-14, chat: "Approve and build" (Phase 2)
-- Last verified commit/diff: Phase 2 on `feat/T-001-phase-2-plugins`, `verify.py --task T-001` PASS in Docker, 2026-12-14
-- Passing application tests: 122 (end-to-end HTTP, database isolation, plugin migrations, boot checks, import rules)
-- Active blockers: license unconfirmed (ADR-004); One high advisory in the Prisma CLI's dependencies (`effect`), not fixed
-- Next action: developer pushes the branch, reviews the pull request; adds `PLUGIN_DB_SECRET` to `.env`
+- Last developer approval: 2026-12-14, chat: "Approve it" (Phase 3 plan), "Approve the fix" (SDK token)
+- Last verified commit/diff: Phase 3 on `feat/T-001-phase-3-independence`, `verify.py --task T-001` PASS in Docker, 2026-12-14
+- Passing application tests: 131 (end-to-end HTTP, database isolation, plugin migrations, boot checks, import rules, the outside plugin)
+- Active blockers: license unconfirmed (ADR-004)
+- Next action: developer pushes `feat/T-001-phase-3-independence` and reviews the pull request. Phase 4 has no plan yet
 
 ## Session log
 | Date | Task | Status | Evidence | Feedback / next |
 |---|---|---|---|---|
+| 2026-12-14 | T-001 Phase 3 | IN REVIEW | `verify.py --task T-001` in Docker: PASS, 131 tests, both distributions. Without the SDK token fix the second one does not start | Security review: no critical, high or medium; four low, two fixed, two documented. Not run: CI on Linux |
+| 2026-12-14 | T-001 Phase 2 | DONE | Pull request 2 merged (`d140eae`), CI passed on `541ecf2` | T-001 stays open for phases 3 to 5 |
 | 2026-12-14 | T-001 Phase 2 | IN REVIEW | `verify.py --task T-001` in Docker: PASS, 122 tests. Removing the activation check, the unknown-controller check or forced row-level security made their tests fail. A database from `main` upgraded and its token still worked | Security review: one high (SQL injection in a plugin query crossed organizations), two medium, two low; QA: two criteria not met. Fixed, with tests that failed first. A re-check found the high closed and two more lows: one fixed (its test was not seen failing), one documented (dynamic SQL inside a plugin database function). `pnpm audit --prod` clean. Not run: CI on Linux |
 | 2026-12-14 | T-001 phases 0-1 | DONE | Pull request 1 merged (`5e6ead0`), CI passed on `505a8f4` | Local branch removed. T-001 stays open for phases 2 to 5 |
 | 2026-12-14 | T-001 phases 0-1 | IN REVIEW | Pull request 1 opened. `pnpm audit --prod` clean; full audit 5 moderate, 1 high (development tools) | Developer reviews; CI result not yet seen |
