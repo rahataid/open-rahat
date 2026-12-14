@@ -4,7 +4,7 @@
 - Source: developer request in chat, 2026-12-14
 
 ## Goal
-A small, working backend that shows OpenRahat's plugin architecture and Community/Cloud split through Swagger and OpenAPI. Stop once it is validated.
+A small, working backend that shows OpenRahat's plugin architecture and Community/Cloud split through Swagger and OpenAPI. Stop once it is validated. Since 2026-12-14 the Cloud side is built in a private repository; this repository delivers Community.
 
 ## Architecture
 A NestJS modular monolith. Two distributions are two thin composition roots over the same packages.
@@ -89,8 +89,7 @@ E2E runs over real HTTP against the running containers and database.
 - Given a member without `notes.write`, when creating a note, then 403.
 - Given organizations A and B, when B requests A's note by id, then 404, including a direct SQL check that RLS blocks it.
 - Given a plugin with a duplicate id or incompatible SDK range, then the app fails at boot with a named error.
-- Given the Community image, then it contains no `control-plane` or Cloud code.
-- Given the Cloud plan excludes a plugin, then activation and use are refused.
+- Deferred with Cloud (developer, chat, 2026-12-14): the Community image holds no Cloud code; a Cloud plan that excludes a plugin refuses activation and use.
 - `/openapi.json` is valid, lists each registered plugin's routes, and matches real responses.
 
 ## Risks and open questions

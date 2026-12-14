@@ -13,7 +13,18 @@
       }
     ],
     "ui": [],
-    "security": []
+    "security": [
+      {
+        "name": "dependency-audit",
+        "cmd": [
+          "pnpm",
+          "audit",
+          "--prod",
+          "--audit-level",
+          "high"
+        ]
+      }
+    ]
   },
   "_examples": {
     "python": {

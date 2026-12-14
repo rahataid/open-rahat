@@ -14,9 +14,9 @@ You need Docker with Compose v2 and `python3`. Copy [`.env.example`](.env.exampl
 ## Make a change
 1. Fork, and branch from `main` as `feat/...`, `fix/...` or `chore/...`.
 2. Write the test first. Behavior is tested end to end, over real HTTP and a real database.
-3. Run every check in Docker. This is what CI runs:
+3. Run every check in Docker. This is what CI runs; `--profile security` adds the dependency audit, which needs network access:
    ```bash
-   python3 scripts/verify.py --task LOCAL
+   python3 scripts/verify.py --task LOCAL --profile security
    ```
    On Linux, set `LOCAL_UID` and `LOCAL_GID` in `.env` first.
 4. Open a pull request and fill in the template. Leave out what does not apply to you; maintainers keep `STATUS.md` and the backlog.

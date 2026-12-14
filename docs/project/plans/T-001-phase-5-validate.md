@@ -48,6 +48,19 @@ One branch, `chore/T-001-phase-5-validate`, one pull request.
 4. A new clone reaches a working `/docs` and a first organization using only the README.
 5. No open high or critical finding.
 
+## Acceptance lines and their tests
+From the [T-001 plan](T-001-plugin-foundation.md), Cloud lines left out. Each already had a test; none was added.
+
+| Line | Test in `apps/community/test` |
+|---|---|
+| Inactive plugin 404, active 2xx, inactive again 404 with data kept | `plugins.spec.ts`: "serves a plugin's routes only while the organization has it active, keeping data" |
+| Member without `notes.write` gets 403 | `plugins.spec.ts`: "gives each role the plugin's permissions, and only while active" |
+| Organization B gets 404 for A's note | `plugins.spec.ts`: "keeps organizations apart, also for one person in both" |
+| Row-level security blocks it in direct SQL | `plugin-database.spec.ts`: "shows only the organization in context, even with no filter" |
+| Duplicate id or wrong SDK range stops the boot with a named error | `plugin-boot.spec.ts`: "stops with a named error when %s" |
+| `checkins` installs into Community with no core change | `checkins.spec.ts`, against the image built by the `build-checkins` stage |
+| `/openapi.json` is valid, lists each plugin's routes and matches real responses | `api.spec.ts` and `checkins.spec.ts` (coverage enforced since this phase) |
+
 ## Dependencies
 No new package.
 
