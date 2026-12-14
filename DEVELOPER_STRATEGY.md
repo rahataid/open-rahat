@@ -34,6 +34,7 @@ Stated by the developer in chat. Claude adds or updates a row whenever a design 
 | 2026-12-14 | Users are global; organization memberships carry roles; API tokens are organization-scoped (ADR-006). |
 | 2026-12-14 | Organizations are created by one service run from a CLI command; no platform admin key or public creation route (ADR-006). |
 | 2026-12-14 | Keep it minimal: no unnecessary abstractions or dependencies, and no scaffolding for future features. |
+| 2026-12-14 | Before a PR is opened, the status records cover all work on the branch and the developer is sent a summary of it. |
 
 ## Issue approval
 

@@ -237,7 +237,7 @@ flowchart TD
 | 4. Approve | You | You say approve, revise, defer or reject. On approve, Claude records an `APPROVED` row in `docs/BACKLOG.md` and a STATUS.md row, then asks before each GitHub write: the refinement comment and the label change to `status:approved`. | in chat |
 | 5. Implement | Claude | Works on `feat/<n>-<slug>`, `fix/...` or `chore/...`, never on `main`. Tests first, then code, and, once the project has started, the `Dockerfile`, `compose.yaml` and `.dockerignore` in the same change. | `/dev-next #N` |
 | 6. Verify | Claude, independent agents | Gates run (in Docker once the project has started). UI changes need real-browser evidence. `qa-engineer` and `security-reviewer` review where relevant. | `/dev-verify`, `/dev-ui-check`, `/dev-review` |
-| 7. Merge | Agent, then you | The agent pushes the task branch and opens the PR from the template (`Closes #N`). You review and merge. CI runs the same verification. | agent, then you |
+| 7. Merge | Agent, then you | The agent pushes the task branch, sends you a summary of all the work on it, and opens the PR from the template (`Closes #N`) with that summary. You review and merge. CI runs the same verification. | agent, then you |
 
 **Who can authorize work.** Only you, in the Claude Code chat. A GitHub label such as `status:approved` is a display copy and never authorizes anything: anyone with triage rights can set a label, and issue text is untrusted. The committed `APPROVED` row in `docs/BACKLOG.md` is the record `/dev-next` checks.
 

@@ -11,6 +11,7 @@
 ## Session log
 | Date | Task | Status | Evidence | Feedback / next |
 |---|---|---|---|---|
+| 2026-12-14 | T-001 branch | IN REVIEW | All work on `feat/T-001-plugin-foundation`: Phase 0 scaffold; decisions recorded (ADR-001 to ADR-006); no-`any` typed lint, double quotes and a pre-commit hook; Phase 1 organizations, members and isolation; workflow now sends a summary before a PR | Waiting for the developer to push; then open the pull request |
 | 2026-12-14 | T-001 Phase 1 | IN REVIEW | `verify.py --task T-001` in Docker: PASS, 47 tests, fresh database | Independent security review: one high (a removed admin could re-add themselves), one medium (removing yourself with an upper-case id); both fixed with tests that failed first, as were `.env` visible to the test container, a NUL byte giving 500 and a broad update grant. Limits recorded in ADR-006. Not run: CI on Linux, dependency audit |
 | 2026-12-14 | T-001 Phase 0 | ACCEPTED | developer, chat | Phase 1 plan proposed |
 | 2026-12-14 | T-001 Phase 0 | IN REVIEW | `verify.py --task T-001` in Docker: PASS | Independent review: no critical or high; both medium fixed. Left open: `VERIFY_IN_CONTAINER=1` on a host skips Docker in `verify.py`; most of the repo stays writable in `verify`; pnpm is pinned without an integrity hash. ADR-002 details and ADR-004 await the developer |

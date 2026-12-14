@@ -1,7 +1,7 @@
 Closes #<issue>
 
 ## Summary
-<!-- What and why. One focused vertical slice per PR. -->
+<!-- Every piece of work on the branch: what changed and why, and what is not done. One focused vertical slice per PR. Send the developer the same summary before opening the PR. -->
 
 ## Verification
 <!-- Exact commands, exit codes, and links to evidence/artifacts. Do not claim a check that did not run. -->
