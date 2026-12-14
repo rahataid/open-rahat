@@ -6,12 +6,13 @@
 - Last verified commit/diff: Phase 3 on `feat/T-001-phase-3-independence`, `verify.py --task T-001` PASS in Docker, 2026-12-14; merged as `c3bb959`, CI passed
 - Passing application tests: 131 (end-to-end HTTP, database isolation, plugin migrations, boot checks, import rules, the outside plugin)
 - Active blockers: none
-- Next action: developer pushes `chore/open-source-license`; before community contributions: protect `main`, add a contributor guide and security policy; then plan phase 5
+- Next action: developer pushes `chore/open-source-license`, reviews the pull request, protects `main` and turns on private vulnerability reporting; then plan phase 5
 
 ## Session log
 | Date | Task | Status | Evidence | Feedback / next |
 |---|---|---|---|---|
-| 2026-12-14 | MPL-2.0 license | IN REVIEW | `verify.py --task T-001` in Docker: PASS, 131 tests; the packed SDK and the Community image carry `LICENSE` | Not committed yet. Also records: Cloud goes to a private repository, phase 4 deferred |
+| 2026-12-14 | Contributor guide and security policy | IN REVIEW | Links checked. No code changed | Developer protects `main` and turns on private vulnerability reporting (both off today) |
+| 2026-12-14 | MPL-2.0 license | IN REVIEW | `verify.py --task T-001` in Docker: PASS, 131 tests; the packed SDK and the Community image carry `LICENSE` | Also records: Cloud goes to a private repository, phase 4 deferred |
 | 2026-12-14 | T-001 Phase 3 | DONE | Pull request 3 merged (`c3bb959`), CI passed on `05b7661` | T-001 stays open for phases 4 and 5 |
 | 2026-12-14 | T-001 Phase 3 | IN REVIEW | `verify.py --task T-001` in Docker: PASS, 131 tests, both distributions. Without the SDK token fix the second one does not start | Security review: no critical, high or medium; four low, two fixed, two documented. Not run: CI on Linux |
 | 2026-12-14 | T-001 Phase 2 | DONE | Pull request 2 merged (`d140eae`), CI passed on `541ecf2` | T-001 stays open for phases 3 to 5 |

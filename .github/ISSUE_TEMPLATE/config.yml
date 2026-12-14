@@ -1,10 +1,7 @@
 # Blank issues are disabled so every issue carries an ID, scope and acceptance criteria.
-# TODO(developer): replace <org>/<repo> with the real repository once the remote exists.
+# Add a Discussions link here once Discussions is enabled for the repository.
 blank_issues_enabled: false
 contact_links:
-  - name: Question, idea or design discussion
-    url: https://github.com/<org>/<repo>/discussions/new?category=ideas
-    about: Open-ended ideas, questions and architecture talk belong in Discussions. A maintainer promotes it to a task issue once scope and acceptance are agreed.
   - name: Security vulnerability
-    url: https://github.com/<org>/<repo>/security/advisories/new
+    url: https://github.com/rahataid/open-rahat/security/advisories/new
     about: Report privately. Never put exploit details, keys, or personal data in a public issue.

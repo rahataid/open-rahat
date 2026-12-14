@@ -87,6 +87,9 @@ git config core.hooksPath .githooks
 | `examples/` | a plugin built outside the workspace, and the plugin list of the build that adds it |
 | `db/init` | creates the unprivileged database role on first start |
 
+## Contributing
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately: [SECURITY.md](SECURITY.md).
+
 ## License
 [Mozilla Public License 2.0](LICENSE) ([ADR-004](docs/decisions/ADR-004-license.md)). Plugin authors choose the license of their own plugins.
 
