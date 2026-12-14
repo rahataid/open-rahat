@@ -30,6 +30,9 @@ Stated by the developer in chat. Claude adds or updates a row whenever a design 
 | 2026-12-14 | Native plugins are trusted and reviewed; isolation between plugins and organizations uses database privileges and row-level security (ADR-002). |
 | 2026-12-14 | Code uses double quotes; `.prettierrc` holds the editor's format settings. |
 | 2026-12-14 | A git `pre-commit` hook runs lint locally (`.githooks/`, no extra dependency). CI stays the gate. |
+| 2026-12-14 | Zod 4 (with `nestjs-zod`) is the one schema and validation system; types are inferred from schemas; unknown request properties are rejected (ADR-005). |
+| 2026-12-14 | Users are global; organization memberships carry roles; API tokens are organization-scoped (ADR-006). |
+| 2026-12-14 | Organizations are created by one service run from a CLI command; no platform admin key or public creation route (ADR-006). |
 | 2026-12-14 | Keep it minimal: no unnecessary abstractions or dependencies, and no scaffolding for future features. |
 
 ## Issue approval

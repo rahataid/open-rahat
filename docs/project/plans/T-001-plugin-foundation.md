@@ -1,6 +1,6 @@
 # Plan: T-001 Plugin-based backend foundation
 
-- Status: APPROVED for Phase 0 only (developer, chat, 2026-12-14). Phase 1 needs a new approval.
+- Status: Phase 0 accepted (developer, chat, 2026-12-14). [Phase 1](T-001-phase-1-core.md) is proposed, not yet approved.
 - Source: developer request in chat, 2026-12-14
 
 ## Goal
@@ -57,10 +57,10 @@ There is no hot loading of code at runtime.
 Decided 2026-12-14: SQL through the platform-managed SDK, Kysely to be evaluated. Isolation and its limits: [ADR-002](../../decisions/ADR-002-plugin-model-and-data.md).
 
 ### Identity
-API tokens sent as `Authorization: Bearer`, stored hashed, with a seed command for two demo organizations. Swagger's Authorize button takes the token. OIDC and passwords are out of scope.
+Global users with organization memberships and organization-scoped bearer tokens, created by CLI command: [ADR-006](../../decisions/ADR-006-identity-and-organizations.md). Swagger's Authorize button takes the token. OIDC and passwords are out of scope.
 
 ### Cloud
-The Cloud app asks the control plane "which plugins may this organization use?" over HTTP with a service token, caches the answer for a short time, and re-checks on every plugin request, so a downgrade takes effect. If the control plane is unreachable and the cache has expired, plugin routes return 503 (fail closed); core routes keep working. Billing is simulated by an admin endpoint that changes the plan.
+The Cloud app asks the control plane "which plugins may this organization use?" over HTTP with a service token, caches the answer for a short time, and re-checks on every plugin request, so a downgrade takes effect. If the control plane is unreachable and the cache has expired, plugin routes return 503 (fail closed); core routes keep working. Billing is simulated by an admin endpoint that changes the plan. Provisioning calls the core's organization service through a protected interface (ADR-006).
 
 ## Stack
 See [ADR-003](../../decisions/ADR-003-stack-versions.md).
