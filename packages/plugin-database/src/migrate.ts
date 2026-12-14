@@ -63,7 +63,8 @@ async function provision(admin: Client, id: string, database: string, secret: st
 /**
  * Unique indexes and foreign keys are checked without row-level security. One that leaves out
  * organization_id lets an organization collide with, or point at, another's rows. A primary key
- * of one uuid is allowed: those do not collide by accident or by guessing.
+ * of one uuid with a default is allowed: generated ids do not collide or get guessed. One the
+ * caller supplies, such as a user id, would.
  */
 async function refuseSharedKeys(owner: Client, table: string, name: string) {
   const { rows } = await owner.query<{ name: string }>(
@@ -73,8 +74,9 @@ async function refuseSharedKeys(owner: Client, table: string, name: string) {
      JOIN pg_attribute o ON o.attrelid = x.indrelid AND o.attname = 'organization_id'
      WHERE x.indrelid = $1::regclass AND (x.indisunique OR x.indisexclusion)
        AND o.attnum <> ALL ((x.indkey::int2[])[0:x.indnkeyatts - 1])
-       AND NOT (x.indisprimary AND x.indnkeyatts = 1 AND 'uuid'::regtype = (
-         SELECT atttypid FROM pg_attribute WHERE attrelid = x.indrelid AND attnum = x.indkey[0]))
+       AND NOT (x.indisprimary AND x.indnkeyatts = 1 AND EXISTS (
+         SELECT 1 FROM pg_attribute k WHERE k.attrelid = x.indrelid AND k.attnum = x.indkey[0]
+           AND k.atttypid = 'uuid'::regtype AND k.atthasdef))
      UNION ALL
      SELECT c.conname
      FROM pg_constraint c

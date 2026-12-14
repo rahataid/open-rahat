@@ -22,4 +22,10 @@
 - Plugin role passwords are derived from one `.env` value, `PLUGIN_DB_SECRET`.
 - The SDK re-exports the NestJS and Zod pieces a plugin needs, so plugins import only the SDK.
 
+## Added in the Phase 2 security review (not part of the accepted decisions; for the developer's review)
+- `set_config` is revoked from `PUBLIC` and granted to `openrahat_app` alone; the platform sets a plugin's organization with `SET LOCAL`. Before this, SQL injected into one plugin query could switch organization. SQL a plugin builds itself can still `SET` it: on purpose, or by pasting input into dynamic SQL inside a database function (`EXECUTE` there takes several statements).
+- Unique indexes and foreign keys on plugin tables must include `organization_id` (a primary key of one uuid with a default is allowed), because they are checked without row-level security.
+- Migrations run through `EXECUTE`, so a file cannot begin, commit or roll back. Only a plugin's two roles may use its schema.
+- A plugin route that names no permission is closed.
+
 - Verification / how we will know: Phase 2 tests that one plugin's role is refused another's schema, and that organization B reads nothing of organization A's with the filter removed.

@@ -17,6 +17,7 @@ export interface Principal {
 
 export const REQUIRED_PERMISSION = "openrahat:permission";
 
+/** Every plugin route needs one: a route that names no permission answers 403. */
 export const RequirePermission = (permission: string) =>
   SetMetadata(REQUIRED_PERMISSION, permission);
 

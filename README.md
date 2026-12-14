@@ -40,8 +40,13 @@ The database itself keeps organizations apart: the application connects as a rol
 A plugin is a package that imports only `@openrahat/plugin-sdk`. It adds NestJS routes under `/plugins/<id>`, its own permissions and its own tables. [`packages/plugin-notes`](packages/plugin-notes/src/index.ts) is the example:
 
 - [`src/index.ts`](packages/plugin-notes/src/index.ts): `definePlugin` with the id, SDK range, permissions per role, NestJS module and migrations folder.
-- `migrations/001_name.sql`: plain SQL. Every table needs `organization_id uuid NOT NULL`; the platform adds row-level security and grants. An applied file may not change.
-- Queries go through the injected `PluginDatabase`, with a Zod schema for the rows.
+- `migrations/001_name.sql`: plain SQL. The platform adds row-level security and grants, and refuses anything that would cross organizations:
+  - every table needs `organization_id uuid NOT NULL`;
+  - unique keys and foreign keys include `organization_id`, join and partitioned tables too (a single uuid primary key with a default is fine; `serial` and identity keys are not);
+  - no `BEGIN` or `COMMIT`, no policies or grants of its own, no materialized views, and none of a `pg_dump` header or `SELECT ... INTO`;
+  - an applied file may not change.
+- Every route needs `@RequirePermission`; one without is closed.
+- Queries go through the injected `PluginDatabase`, with a Zod schema for the rows. Pass input as `$1` parameters. In a database function, never paste input into `EXECUTE`; use `EXECUTE ... USING`.
 
 To install one, add its package to `apps/community/package.json` and [`apps/community/src/plugins.ts`](apps/community/src/plugins.ts) (in a workspace package, also to the `tsconfig` references, the `Dockerfile` manifests and the `verify` volumes), then rebuild. Each organization activates it separately.
 

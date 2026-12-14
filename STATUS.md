@@ -1,16 +1,17 @@
 # Current project status
-- State: IN PROGRESS
-- Current phase: 2 (plugin runtime) of 5, [plan](docs/project/plans/T-001-phase-2-plugins.md) approved, being built
+- State: IN REVIEW
+- Current phase: 2 (plugin runtime) of 5, [plan](docs/project/plans/T-001-phase-2-plugins.md) built, in review
 - Current task: T-001
 - Last developer approval: 2026-12-14, chat: "Approve and build" (Phase 2)
-- Last verified commit/diff: `505a8f4`, CI `verify` passed; merged into `main` as `5e6ead0`
-- Passing application tests: 50 end-to-end (API, OpenAPI, authentication, organization isolation through HTTP and SQL, command line, startup log)
+- Last verified commit/diff: Phase 2 on `feat/T-001-phase-2-plugins`, `verify.py --task T-001` PASS in Docker, 2026-12-14
+- Passing application tests: 122 (end-to-end HTTP, database isolation, plugin migrations, boot checks, import rules)
 - Active blockers: license unconfirmed (ADR-004); One high advisory in the Prisma CLI's dependencies (`effect`), not fixed
-- Next action: build Phase 2 on `feat/T-001-phase-2-plugins`
+- Next action: developer pushes the branch, reviews the pull request; adds `PLUGIN_DB_SECRET` to `.env`
 
 ## Session log
 | Date | Task | Status | Evidence | Feedback / next |
 |---|---|---|---|---|
+| 2026-12-14 | T-001 Phase 2 | IN REVIEW | `verify.py --task T-001` in Docker: PASS, 122 tests. Removing the activation check, the unknown-controller check or forced row-level security made their tests fail. A database from `main` upgraded and its token still worked | Security review: one high (SQL injection in a plugin query crossed organizations), two medium, two low; QA: two criteria not met. Fixed, with tests that failed first. A re-check found the high closed and two more lows: one fixed (its test was not seen failing), one documented (dynamic SQL inside a plugin database function). `pnpm audit --prod` clean. Not run: CI on Linux |
 | 2026-12-14 | T-001 phases 0-1 | DONE | Pull request 1 merged (`5e6ead0`), CI passed on `505a8f4` | Local branch removed. T-001 stays open for phases 2 to 5 |
 | 2026-12-14 | T-001 phases 0-1 | IN REVIEW | Pull request 1 opened. `pnpm audit --prod` clean; full audit 5 moderate, 1 high (development tools) | Developer reviews; CI result not yet seen |
 | 2026-12-14 | T-001 review changes | IN REVIEW | Database owner and name from `.env`; Compose always builds its images; the app logs whether the database connected (ADR-007). `verify.py --task T-001` in Docker: PASS | Waiting for the developer to push; then open the pull request |

@@ -1,6 +1,6 @@
 # Plan: T-001 Phase 2, plugin runtime and public SDK
 
-- Status: APPROVED (developer, chat, 2026-12-14); being built
+- Status: APPROVED (developer, chat, 2026-12-14); built, in review
 - Source: [T-001 plan](T-001-plugin-foundation.md), Phase 2. Phase 1 merged in pull request 1.
 - Decisions: [ADR-002](../../decisions/ADR-002-plugin-model-and-data.md) (plugins, data), [ADR-005](../../decisions/ADR-005-validation-with-zod.md) (Zod), [ADR-006](../../decisions/ADR-006-identity-and-organizations.md) (identity), [ADR-007](../../decisions/ADR-007-service-connection-logging.md) (connection logs).
 
@@ -196,3 +196,25 @@ Boot and boundaries:
 - A route without `@Body()` now refuses a body, whatever its method (before: `GET` and `DELETE` only), so the activation `PUT` cannot silently ignore one.
 - The plugin import rule also refuses `../../` paths, which would reach outside the package.
 - Lint boundary tests run without type-aware parsing: with it, ESLint checks the file on disk instead of the test's code.
+
+## Changes after the security and QA reviews (2026-12-14)
+The approved text above is unchanged; where it differs, this section holds. ADR-002 lists the new isolation rules.
+
+| Finding | Fix |
+|---|---|
+| High: SQL injected into a plugin query could switch organization and read its rows | `set_config` revoked from plugin roles (new core migration); organization set with `SET LOCAL` |
+| Medium: unique keys and foreign keys ignore row-level security | must include `organization_id` |
+| Medium: `COMMIT` in a migration kept half of a rejected run | files run through `EXECUTE` |
+| A caught query error made a rolled-back transaction look saved | the transaction throws |
+| A migration could open its schema to another plugin | schema grants to other roles refused |
+| Cursors and session settings stayed on pooled connections | `DISCARD ALL` before release |
+| A plugin route without a permission was open to every member | answers 403 |
+| Lint missed `import()` and some relative paths | refused |
+
+Re-check of the fixes: the high finding is closed. A uuid primary key without a default (such as a user id) could still collide across organizations; now refused.
+
+Still open:
+- Input pasted into `EXECUTE` inside a plugin's database function can still switch organization; documented for authors, not enforced.
+- A failed `ALTER ROLE` would put a role password in the PostgreSQL log.
+- No `statement_timeout`: one plugin query can hold a pooled connection.
+- Two OpenRahat databases in one PostgreSQL server would share plugin role names and overwrite each other's passwords.

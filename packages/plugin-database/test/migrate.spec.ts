@@ -270,6 +270,11 @@ describe("plugin migrations", () => {
       /bad_pkey must include organization_id/,
     ],
     [
+      "a uuid primary key the caller has to supply",
+      "CREATE TABLE bad (organization_id uuid NOT NULL, user_id uuid PRIMARY KEY);",
+      /bad_pkey must include organization_id/,
+    ],
+    [
       "a foreign key that could cross organizations",
       `CREATE TABLE p (organization_id uuid NOT NULL, id uuid PRIMARY KEY);
        CREATE TABLE c (organization_id uuid NOT NULL, p_id uuid REFERENCES p);`,
@@ -289,7 +294,8 @@ describe("plugin migrations", () => {
   it("accepts keys and references that stay inside an organization", async () => {
     const alpha = plugin({
       "001_init.sql": `
-        CREATE TABLE people (organization_id uuid NOT NULL, id uuid PRIMARY KEY, phone text,
+        CREATE TABLE people (organization_id uuid NOT NULL,
+          id uuid PRIMARY KEY DEFAULT gen_random_uuid(), phone text,
           UNIQUE (organization_id, id), UNIQUE (organization_id, phone));
         CREATE TABLE visits (organization_id uuid NOT NULL, person_id uuid NOT NULL,
           FOREIGN KEY (organization_id, person_id) REFERENCES people (organization_id, id));`,
