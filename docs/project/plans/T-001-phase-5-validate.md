@@ -1,0 +1,57 @@
+# Plan: T-001 Phase 5, validate the open-source version
+
+- Status: APPROVED (developer, chat, 2026-12-14: "Approve plan"), with every recommendation below. In progress on `chore/T-001-phase-5-validate`.
+- Source: [T-001 plan](T-001-plugin-foundation.md), Phase 5. Phases 0 to 3 are merged; Phase 4 (Cloud) is deferred to a private repository.
+
+## Goal
+Show that what is public is correct, documented as it behaves, and safe to hand to contributors. No new features. This closes T-001.
+
+## Decisions for you
+Approving this plan accepts the recommendations.
+
+| # | Question | Recommended | Other choice |
+|---|---|---|---|
+| 1 | The Phase 4 Cloud plan is now on public `main` (commit `5cd6b0f`). | Remove the file in this phase and keep your copy for the private repository. It stays readable in git history and pull request 4. | Keep it public, and correct the line in it that says it was never committed. |
+| 2 | What does "every documented operation is called" require? | Every operation succeeds once, and every status it documents is received and matches its schema. Statuses the platform adds to plugin routes that no request can produce are listed in the test by name. | Only one successful call per operation. |
+| 3 | The README is mostly a guide to the Claude Code workflow. | Move that guide to `docs/engineering/`, leaving a link, so the README is about OpenRahat. | Leave it. |
+| 4 | Should known vulnerable dependencies fail a check? | Yes: `pnpm audit --prod --audit-level high` in the `security` profile, and CI runs that profile. | Run the audit by hand before each release. |
+| 5 | What happens to review findings? | High or worse is fixed here (asking first if the fix changes a public contract). The rest is written down and left. | Fix everything found. |
+| 6 | Accept the rules the Phase 2 security review added to [ADR-002](../../decisions/ADR-002-plugin-model-and-data.md)? | Yes. The code and tests already follow them. | Discuss them first. |
+| 7 | Release? | After the merge, you tag `v0.1.0`, so a private Cloud repository has a fixed version to use. | No tag yet. |
+
+## In scope
+- **API document:** the existing test calls every operation but does not fail if one, or a documented status, is left out. Make it fail. Check the responses of `checkins` in its distribution too, which are not checked against its document today.
+- **Acceptance:** list each acceptance line of the T-001 plan beside the test that proves it, and add a test where there is none. Drop the Cloud lines.
+- **Fresh clone:** follow the README word for word on a new clone, with `.env.example` copied to `.env`, and fix what does not work.
+- **README:** current status, accurate routes and steps (decision 3).
+- **Reviews:** an independent security review of the whole codebase (earlier ones looked at one phase each) and an independent QA run.
+- **Records:** bring the T-001 plan, ADRs and `STATUS.md` up to date.
+
+## Not in scope
+Cloud, new features, rate limiting (a known limit, [ADR-006](../../decisions/ADR-006-identity-and-organizations.md)), publishing to npm, deployment, a code of conduct, GitHub settings (yours).
+
+## Steps
+One branch, `chore/T-001-phase-5-validate`, one pull request.
+
+| # | Delivers | Proof |
+|---|---|---|
+| 1 | Coverage check on the API document, both distributions | it fails when a documented status is not exercised (seen failing first) |
+| 2 | Acceptance table and any missing tests | each line names a passing test |
+| 3 | Dependency audit in the gate (decision 4) | runs in Docker and in CI |
+| 4 | Fresh-clone walkthrough and README | the commands and their results, recorded here |
+| 5 | Security and QA review, fixes, records | findings and what was done with each |
+
+## Tests and acceptance
+1. `verify.py --task T-001` passes in Docker, and CI passes.
+2. No documented operation or status goes unchecked, apart from the listed ones.
+3. Every acceptance line of T-001 that is not about Cloud has a passing test.
+4. A new clone reaches a working `/docs` and a first organization using only the README.
+5. No open high or critical finding.
+
+## Dependencies
+No new package.
+
+## Risks and open questions
+- The coverage check may show documented answers that cannot happen. Removing them changes the API document that contributors see.
+- The audit needs network access from the check container; not yet tried. A new advisory can then fail CI with no code change.
+- `main` is not protected and private vulnerability reporting is off, so the link in `SECURITY.md` does not work for reporters. Both are repository settings.
