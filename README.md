@@ -23,6 +23,12 @@ python3 scripts/verify.py --task LOCAL
 docker compose down
 ```
 
+For editor types, install and build locally once, and again after dependencies or package APIs change (Node 24, pnpm 11). Checks still count only in Docker.
+
+```bash
+pnpm install --frozen-lockfile && pnpm build
+```
+
 | Path | Holds |
 |---|---|
 | `apps/community` | the Community distribution (composition root) and its end-to-end tests |
