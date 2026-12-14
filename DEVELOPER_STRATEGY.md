@@ -24,7 +24,7 @@ Stated by the developer in chat. Claude adds or updates a row whenever a design 
 |---|---|
 | 2026-12-14 | pnpm workspaces manage the monorepo. No Nx or Turborepo until a requirement is shown. |
 | 2026-12-14 | Local development is configured through `.env`, read by Docker Compose. `.env` is never committed; `.env.example` documents every variable. |
-| 2026-12-14 | Prisma is favored for persistence. Plugins use SQL through the platform-managed SDK and do not require Prisma (ADR-002). |
+| 2026-12-14 | Core strictly uses Prisma. Plugins use SQL through the platform-managed SDK and do not require Prisma (ADR-002). |
 | 2026-12-14 | TypeScript is type-driven: no `any`, explicit or inferred. Lint enforces it. |
 | 2026-12-14 | Community and Cloud are thin composition roots over one engine. The Cloud control plane stays in this workspace with its own build (ADR-001). |
 | 2026-12-14 | Native plugins are trusted and reviewed; isolation between plugins and organizations uses database privileges and row-level security (ADR-002). |
