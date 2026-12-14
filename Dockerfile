@@ -30,14 +30,17 @@ RUN pnpm build && pnpm --filter @openrahat/community deploy --prod /app
 FROM build AS sdk-pack
 RUN cd packages/plugin-sdk && pnpm pack --pack-destination /packed
 # The SDK that leaves the repository holds its built files and manifest, nothing else.
-RUN ! tar -tzf /packed/openrahat-plugin-sdk-0.1.0.tgz | grep -qvE '^package/(dist/|package\.json$)'
+RUN tar -tzf /packed/openrahat-plugin-sdk-0.1.0.tgz > /tmp/packed-files \
+ && ! grep -qvE '^package/(dist/|package\.json$)' /tmp/packed-files
 
 FROM base AS checkins
 WORKDIR /plugin
 COPY examples/plugin-checkins ./
 COPY --from=sdk-pack /packed/openrahat-plugin-sdk-0.1.0.tgz ./
-# The tarball differs from one SDK build to the next, so only its lockfile entry may move.
-RUN pnpm install --no-frozen-lockfile && pnpm build && pnpm pack --pack-destination /packed
+# The tarball differs from one SDK build to the next, so its lockfile entry may move, and no other.
+RUN cp pnpm-lock.yaml /tmp/committed-lock && pnpm install --no-frozen-lockfile \
+ && ! { diff /tmp/committed-lock pnpm-lock.yaml | grep '^[<>]' | grep -v 'tarball: file:openrahat-plugin-sdk'; } \
+ && pnpm build && pnpm pack --pack-destination /packed
 
 # Community with that plugin added, as an operator would build it.
 FROM build AS build-checkins

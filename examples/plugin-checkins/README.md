@@ -55,4 +55,6 @@ Each organization then turns it on: `PUT /activations/checkins`.
 
 The `build-checkins` stage in the [`Dockerfile`](../../Dockerfile) does steps 1 and 2 for the tests.
 
-**Review a plugin before installing it.** Plugins are trusted code running inside the application, not sandboxed (ADR-002).
+**Review a plugin before installing it.** Plugins are trusted code, not sandboxed (ADR-002). Their code also runs in
+the migrate step, which holds the database owner's password. `pnpm add` resolves a plugin's dependencies afresh, not
+from the plugin's lockfile, so review what it adds to `pnpm-lock.yaml` too.
