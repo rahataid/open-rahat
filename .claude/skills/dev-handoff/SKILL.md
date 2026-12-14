@@ -1,7 +1,6 @@
 ---
 name: dev-handoff
 description: Write .claude/HANDOFF.md so a new session can resume a task that is stuck, blocked or ending.
-disable-model-invocation: true
 ---
 
 # dev-handoff

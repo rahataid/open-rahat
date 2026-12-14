@@ -9,7 +9,7 @@ Layout follows the official [`.claude` directory reference](https://code.claude.
 | `.claude/settings.local.json` | no | Personal overrides and local paths |
 | `.claude/requirements.json` | yes | Tools the project needs (git, python3, gh, ...) with install hints |
 | `.claude/rules/*.md` | yes | Topic rules; add `paths:` frontmatter to scope a rule to part of the code |
-| `.claude/skills/<name>/SKILL.md` | yes | Slash commands (`disable-model-invocation: true`) |
+| `.claude/skills/<name>/SKILL.md` | yes | Slash commands. Only you start them (`disable-model-invocation: true`), except `dev-handoff`, which Claude can also run when stuck |
 | `.claude/agents/*.md` | yes | Subagents: architect, implementer, qa-engineer, ui-qa, security-reviewer |
 | `.claude/hooks/*.py` | yes | `session-start.py` (preflight into context) and `stop-reminder.py`, wired in `settings.json` |
 | `.claude/HANDOFF.md` | yes | Resume note for a stuck or interrupted task |
