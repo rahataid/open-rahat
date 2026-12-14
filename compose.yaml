@@ -88,6 +88,7 @@ services:
       - /workspace/apps/community/node_modules
       - /workspace/packages/core/node_modules
       - /workspace/packages/plugin-database/node_modules
+      - /workspace/packages/plugin-notes/node_modules
       - /workspace/packages/plugin-sdk/node_modules
     user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}" # on Linux: LOCAL_UID=$(id -u) LOCAL_GID=$(id -g)
     environment:

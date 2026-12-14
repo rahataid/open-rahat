@@ -13,6 +13,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/community/package.json apps/community/
 COPY packages/core/package.json packages/core/
 COPY packages/plugin-database/package.json packages/plugin-database/
+COPY packages/plugin-notes/package.json packages/plugin-notes/
 COPY packages/plugin-sdk/package.json packages/plugin-sdk/
 RUN pnpm install --frozen-lockfile
 

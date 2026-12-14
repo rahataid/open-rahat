@@ -60,6 +60,9 @@ importers:
       '@openrahat/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@openrahat/plugin-notes':
+        specifier: workspace:*
+        version: link:../../packages/plugin-notes
     devDependencies:
       '@openrahat/plugin-sdk':
         specifier: workspace:*
@@ -129,6 +132,12 @@ importers:
       '@types/pg':
         specifier: 8.23.1
         version: 8.23.1
+
+  packages/plugin-notes:
+    dependencies:
+      '@openrahat/plugin-sdk':
+        specifier: workspace:*
+        version: link:../plugin-sdk
 
   packages/plugin-sdk:
     devDependencies:

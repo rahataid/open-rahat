@@ -54,7 +54,7 @@ export default defineConfig(
         {
           patterns: [
             {
-              regex: "^(?!@openrahat/plugin-sdk$|\\.{1,2}/)",
+              regex: "^(?!@openrahat/plugin-sdk$|\\./|\\.\\./(?!\\.\\./))",
               message: "A plugin imports only @openrahat/plugin-sdk and its own files.",
             },
           ],

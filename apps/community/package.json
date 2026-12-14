@@ -5,7 +5,8 @@
   "main": "dist/main.js",
   "files": ["dist"],
   "dependencies": {
-    "@openrahat/core": "workspace:*"
+    "@openrahat/core": "workspace:*",
+    "@openrahat/plugin-notes": "workspace:*"
   },
   "devDependencies": {
     "@openrahat/plugin-sdk": "workspace:*"
