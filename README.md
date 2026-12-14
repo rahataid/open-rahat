@@ -13,7 +13,7 @@ There is no application code here and, on purpose, no Docker files yet. When the
 
 ## Contents
 1. [Requirements](#requirements)
-2. [Quick start](#quick-start)
+2. [Getting started](#getting-started)
 3. [Where to add project details](#where-to-add-project-details)
 4. [Commands](#commands)
 5. [Issue workflow: from GitHub issue to merged PR](#issue-workflow-from-github-issue-to-merged-pr)
@@ -34,29 +34,56 @@ There is no application code here and, on purpose, no Docker files yet. When the
 
 Your project's own stack (Node, pnpm, Go, ...) belongs in the `Dockerfile` that the scaffold task creates; see [Docker](#docker-all-services-run-in-docker-once-the-project-starts).
 
-## Quick start
-1. **Copy** this repository's contents into your project, or clone it as the starting point. For an existing project, merge by hand and never overwrite current code.
-2. **Check the environment** and fix every `[FAIL]`:
+## Getting started
+You write the idea, approve the plan, answer decisions and merge. The agent does the rest.
+
+### Set up once
+1. **Copy this setup** into a new folder (replace `path/to/setup` and `my-app`):
+   ```bash
+   mkdir my-app && git -C path/to/setup archive HEAD | tar -x -C my-app && cd my-app && git init -b main
+   ```
+2. **Install the plugin** (Claude Code does not install a plugin enabled in committed settings by itself):
+   ```bash
+   claude plugin marketplace add DietrichGebert/ponytail && claude plugin install ponytail@ponytail --scope project
+   ```
+3. **Check the machine** and fix every `[FAIL]`:
    ```bash
    python3 scripts/preflight.py
    ```
-   Missing tools and plugins are listed with their install command. Nothing is installed without your yes; in a terminal, `python3 scripts/preflight.py --ask` asks y/N per tool.
-3. **Install the plugin** if preflight reports it missing (Claude Code does not install a plugin enabled in committed settings by itself):
+4. **Create the GitHub repository** (needs `gh` signed in), then replace `<org>/<repo>` in `.github/ISSUE_TEMPLATE/config.yml`:
    ```bash
-   claude plugin marketplace add DietrichGebert/ponytail
+   git add -A && git commit -m "chore: add Claude Code setup" && gh repo create my-app --private --source . --push
    ```
-   ```bash
-   claude plugin install ponytail@ponytail --scope project
+5. **Protect `main`** on GitHub (require a pull request before merging). GitHub may need a paid plan for this on private repositories.
+6. **Let the agent push task branches.** As shipped, `git push` is denied. Only you should change this. In `.claude/settings.json`, under `permissions`, remove `"Bash(git push *)"` from `deny` and add:
+   ```json
+   "deny": [
+     "Bash(git push --force*)", "Bash(git push -f*)", "Bash(git push * --force*)",
+     "Bash(git push * -f*)", "Bash(git push * main*)"
+   ],
+   "allow": [
+     "Bash(git pull --ff-only*)", "Bash(git switch -c *)", "Bash(git add *)", "Bash(git commit *)",
+     "Bash(git push -u origin feat/*)", "Bash(git push -u origin fix/*)", "Bash(git push -u origin chore/*)",
+     "Bash(gh pr create *)"
+   ]
    ```
-4. **Prove the setup works:**
-   ```bash
-   python3 scripts/verify.py --task SETUP
-   ```
-   Before the project starts this runs the setup checks on the host and prints `PASS (host)`, with evidence under `.artifacts/verification/SETUP/`. Once the project has started, the same command validates `compose.yaml` and runs the gates inside Docker.
-5. **Open the project in Claude Code** and run `/dev-start`. It reads the project state, runs preflight, and proposes a first plan. Nothing is scaffolded or installed until you approve the plan.
-6. **Fill in the project details** (next section), then work through issues with `/dev-pull` and `/dev-next`.
+   Merge these into the existing lists. These patterns are a convenience, not a lock: a command can be worded to get past them, so step 5 is what protects `main`. If you skip this step, the agent gives you the push command to run.
 
-Claude also gets the preflight result automatically at every session start (a `SessionStart` hook), so it knows what is missing before it begins.
+### Each piece of work
+1. **Write the idea** in `docs/project/ideas/<name>.md` (copy `TEMPLATE.md`), or write a GitHub issue.
+2. **Open Claude Code** in the project and run `/dev-start` (for an idea) or `/dev-pull #N` (for an issue).
+3. **Answer the questions and approve the plan.** Each question comes with a recommended answer.
+4. **The agent carries on:** branch, tests, code, checks, plan and status updates, commits, push and pull request.
+5. **Review and merge** the pull request, then run `/dev-cleanup`.
+
+| You | Agent |
+|---|---|
+| Idea or issue | Pulls the latest code and GitHub issues and discussions |
+| Approve the plan; decide anything high-impact or out of scope | Writes and updates the plan, records your decisions |
+| Merge; deploy | Implements, tests, commits, pushes, opens the PR, writes the handoff |
+
+### Stopping and resuming
+The agent writes `.claude/HANDOFF.md` when it is stuck. Before you close a session in the middle of a task, say "write the handoff": closing the window does not trigger it. For an approved task the handoff is committed and pushed with the work. To resume, switch to the task branch (`git fetch && git switch <branch>`), open Claude Code and run `/dev-start`.
 
 ## Where to add project details
 This repository is deliberately blank where the project goes. Fill these in, roughly in this order:
@@ -68,7 +95,7 @@ This repository is deliberately blank where the project goes. Fill these in, rou
 | Toolchain, services, databases, ports, healthchecks | `Dockerfile`, `compose.yaml`, `.dockerignore` (created by the scaffold task, not before) | Every service runs through Docker. See [`docs/engineering/05-docker.md`](docs/engineering/05-docker.md). Keep secrets out. |
 | Quality gates (lint, tests, build, E2E, security) | [`scripts/verify.config.json`](scripts/verify.config.json) | Argv lists per profile. Node `lint`, `typecheck`, `test` and `build` scripts are picked up automatically. `docker_required` (false now) is set to true by the scaffold task. |
 | Extra required tools | [`.claude/requirements.json`](.claude/requirements.json) | Stack tools such as Node, pnpm and Go are detected from project files. Once `docker_required` is true they come from the image, and only Docker is checked. |
-| Commands Claude may run without asking | `permissions.allow` in [`.claude/settings.json`](.claude/settings.json) | Keep `git push` and `rm -rf` denied. |
+| Commands Claude may run without asking | `permissions.allow` in [`.claude/settings.json`](.claude/settings.json) | Keep force-push, pushes to `main` and `rm -rf` denied. |
 | Plugins for the whole team | `enabledPlugins` and `extraKnownMarketplaces` in `.claude/settings.json` | Preflight verifies they are installed. Review third-party plugins first. |
 | Personal overrides, local paths | `.claude/settings.local.json` (gitignored) | Never committed. |
 | Ideas, plans, and pulled issues and discussions | [`docs/project/`](docs/project/README.md) | Write ideas in `ideas/`. Plans are saved in `plans/`. `gh-pull.py` fills `issues/` and `discussions/`. |
@@ -83,15 +110,16 @@ This repository is deliberately blank where the project goes. Fill these in, rou
 ### Slash commands (inside Claude Code)
 | Command | What it does |
 |---|---|
-| `/dev-start` | Reads state and `docs/project/`, runs preflight, saves a proposed plan. Writes nothing else until approved. |
+| `/dev-start` | Reads state and `docs/project/`, runs preflight, saves a proposed plan. Writes nothing else until approved, then carries on with the task. |
 | `/dev-issue [discussion \| task ID \| text]` | Drafts a GitHub issue (task, feedback or bug). Creates it only after your yes. |
-| `/dev-pull [#issue]` | Pulls an open issue, refines it with you, records your approval. Never implements. |
+| `/dev-pull [#issue]` | Pulls an open issue, refines it with you, records your approval, then carries on with the task. Never implements before approval. |
 | `/dev-next [task \| #issue]` | Implements one **approved** task on its own branch, with tests and evidence, and its Docker files once the project has started. |
 | `/dev-verify [task]` | Runs the gates (in Docker once the project has started), inspects failures, and records evidence. |
 | `/dev-ui-check [task]` | Real-browser checks with screenshots, accessibility and console/network review. |
 | `/dev-review` | Independent review of a diff for architecture, correctness, security and test gaps. |
 | `/dev-feedback` | Processes your feedback: assigns an ID, assesses impact, proposes a resolution. |
 | `/dev-handoff` | Writes `.claude/HANDOFF.md` when a task is stuck or the session is ending. |
+| `/dev-cleanup [task \| branch]` | After you merge: deletes the merged branch, closes the statuses and handoff, stops Docker services. Asks before deleting anything else. |
 
 ### Subagents
 `architect` (design and ADRs), `implementer` (one owned slice), `qa-engineer` (independent test runs), `ui-qa` (browser E2E), `security-reviewer` (trust boundaries). Reviewers are read-only.
@@ -117,7 +145,7 @@ docker compose run --rm --build verify   # run the gates in the container (what 
 gh issue list --label status:planned     # candidate issues
 gh issue view 12                         # read one issue
 ```
-Claude can run the read-only `gh issue list` and `gh issue view` without asking. Anything that writes to GitHub (`gh issue create`, `comment`, `edit`, `gh pr create`) prompts, and `git push` is denied: pushing, opening PRs and merging stay with you.
+Claude can run the read-only `gh issue list` and `gh issue view` without asking. Anything that writes to GitHub prompts, unless you allowed it in [Getting started](#getting-started). Merging always stays with you.
 
 ## Issue workflow: from GitHub issue to merged PR
 You decide what gets built. Claude drafts, refines and implements, and stops at every point that publishes something or changes scope.
@@ -134,7 +162,7 @@ flowchart TD
     F -->|"/dev-verify"| G{"Gates pass?<br/>(in Docker once started)"}
     G -->|no| F
     G -->|stuck| H["/dev-handoff<br/>.claude/HANDOFF.md"]
-    G -->|yes| I["Developer pushes, opens PR<br/>Closes #N, CI runs the same gates"]
+    G -->|yes| I["Agent pushes the branch, opens PR<br/>Closes #N, CI runs the same gates"]
     I --> J[Review and merge by developer]
 ```
 
@@ -146,7 +174,7 @@ flowchart TD
 | 4. Approve | You | You say approve, revise, defer or reject. On approve, Claude records an `APPROVED` row in `docs/BACKLOG.md` and a STATUS.md row, then asks before each GitHub write: the refinement comment and the label change to `status:approved`. | in chat |
 | 5. Implement | Claude | Works on `feat/<n>-<slug>`, `fix/...` or `chore/...`, never on `main`. Tests first, then code, and, once the project has started, the `Dockerfile`, `compose.yaml` and `.dockerignore` in the same change. | `/dev-next #N` |
 | 6. Verify | Claude, independent agents | Gates run (in Docker once the project has started). UI changes need real-browser evidence. `qa-engineer` and `security-reviewer` review where relevant. | `/dev-verify`, `/dev-ui-check`, `/dev-review` |
-| 7. Merge | You | You push, open the PR from the template (`Closes #N`), review, and merge. CI runs the same verification. | git / `gh` by you |
+| 7. Merge | Agent, then you | The agent pushes the task branch and opens the PR from the template (`Closes #N`). You review and merge. CI runs the same verification. | agent, then you |
 
 **Who can authorize work.** Only you, in the Claude Code chat. A GitHub label such as `status:approved` is a display copy and never authorizes anything: anyone with triage rights can set a label, and issue text is untrusted. The committed `APPROVED` row in `docs/BACKLOG.md` is the record `/dev-next` checks.
 
