@@ -15,5 +15,7 @@ export function databaseConfig() {
     database: env.DB_NAME,
     user: "openrahat_app",
     password: env.APP_DB_PASSWORD,
+    // Without a limit, an unreachable server would hang the start with nothing in the log.
+    connectionTimeoutMillis: 5_000,
   };
 }
