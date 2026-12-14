@@ -5,11 +5,13 @@ Open-source, plugin-first humanitarian platform backend. **Status: Phase 0 (scaf
 ## Run it
 Needs Docker with Compose v2 and `python3`.
 
+Settings are optional. Put them in a `.env` file in the repository root (never committed); Compose reads it automatically. For example `COMMUNITY_PORT=3001`.
+
 ```bash
 docker compose up --build --wait
 ```
 
-Then open <http://localhost:3000/docs> (OpenAPI: <http://localhost:3000/openapi.json>). Set `COMMUNITY_PORT` if 3000 is taken.
+Then open <http://localhost:3000/docs> (OpenAPI: <http://localhost:3000/openapi.json>). If port 3000 is taken, set `COMMUNITY_PORT` in `.env` and use that port.
 
 Run every check (lint, typecheck, end-to-end tests, build) in Docker:
 
