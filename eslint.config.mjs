@@ -3,7 +3,8 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
-  globalIgnores(["**/dist/", "**/generated/", ".artifacts/"]),
+  // `.claude/worktrees/` holds other sessions' checkouts, not this one's code.
+  globalIgnores(["**/dist/", "**/generated/", ".artifacts/", ".claude/worktrees/"]),
   js.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
   // Type-aware rules catch inferred `any` as well as written `any`.
