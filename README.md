@@ -11,7 +11,7 @@ Copy the settings you need from [`.env.example`](.env.example) into a `.env` fil
 docker compose up --build --wait
 ```
 
-Then open <http://localhost:3000/docs> (OpenAPI: <http://localhost:3000/openapi.json>). If port 3000 is taken, set `COMMUNITY_PORT` in `.env` and use that port.
+[`.env.example`](.env.example) sets `COMMUNITY_PORT=5555`, so open <http://localhost:5555/docs> (OpenAPI: <http://localhost:5555/openapi.json>). If you set another port, use that one; with none set it is 3000.
 
 ### First organization
 There is no signup and no admin key. Create an organization and its first administrator from the command line:
