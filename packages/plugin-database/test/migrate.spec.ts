@@ -146,6 +146,31 @@ describe("plugin migrations", () => {
     await expect(asPlugin(alpha.id, "SELECT * FROM things")).resolves.toEqual([]);
   });
 
+  it("isolates reads through a plugin's view and partitions too", async () => {
+    const alpha = plugin({
+      "001_init.sql": `${TABLE}
+        CREATE VIEW all_things AS SELECT label FROM things;
+        CREATE TABLE logs (organization_id uuid NOT NULL, label text NOT NULL)
+          PARTITION BY LIST (label);
+        CREATE TABLE logs_x PARTITION OF logs FOR VALUES IN ('x');`,
+    });
+    await migrate(alpha);
+    const database = connect(alpha);
+    await database.transaction(caller(A), async (tx) => {
+      await tx.query(row, "INSERT INTO things VALUES ($1, 'of A')", [A]);
+      await tx.query(row, "INSERT INTO logs VALUES ($1, 'x')", [A]);
+    });
+    const read = (organization: string, from: string) =>
+      database.transaction(caller(organization), (tx) =>
+        tx.query(row, `SELECT label FROM ${from}`),
+      );
+
+    for (const from of ["all_things", "logs", "logs_x"]) {
+      await expect(read(A, from)).resolves.toHaveLength(1);
+      await expect(read(B, from)).resolves.toEqual([]);
+    }
+  });
+
   it("rolls back a failed transaction, parses rows and runs one statement at a time", async () => {
     const alpha = plugin();
     await migrate(alpha);

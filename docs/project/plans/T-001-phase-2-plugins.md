@@ -190,3 +190,9 @@ Boot and boundaries:
 - Two plugins with the same DTO or controller class name may overwrite each other in the OpenAPI document. Not verified; `notes` is the only plugin here, so it is checked with `checkins` in Phase 3.
 - Each plugin adds a connection pool (limit 5); PostgreSQL's default of 100 connections bounds the number of plugins.
 - Not yet proven here: `tsc` build and `pnpm deploy` of the new packages, and the migration steps against PostgreSQL 18.
+
+## Changes while building (2026-12-14)
+- The SDK does not export `ErrorDto`: the platform documents the error answers on plugin routes, and `notes` needs no other.
+- A route without `@Body()` now refuses a body, whatever its method (before: `GET` and `DELETE` only), so the activation `PUT` cannot silently ignore one.
+- The plugin import rule also refuses `../../` paths, which would reach outside the package.
+- Lint boundary tests run without type-aware parsing: with it, ESLint checks the file on disk instead of the test's code.
