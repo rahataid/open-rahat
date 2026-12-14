@@ -1,0 +1,6 @@
+# Makes this folder its own project, so installing here never touches the repository around it.
+packages: ["."]
+
+# Install scripts run only if allowed here.
+allowBuilds:
+  '@scarf/scarf': false # install analytics, pulled in by swagger-ui-dist

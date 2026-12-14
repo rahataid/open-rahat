@@ -16,14 +16,19 @@ export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 /** The real command, as an operator runs it. */
 export function runCreateOrganization(slug: string, adminEmail: string) {
-  return run(process.execPath, [
-    cli,
-    "create-organization",
-    ...["--slug", slug],
-    ...["--name", `Org ${slug}`],
-    ...["--admin-email", adminEmail],
-    ...["--admin-name", "Admin"],
-  ]);
+  return run(
+    process.execPath,
+    [
+      cli,
+      "create-organization",
+      ...["--slug", slug],
+      ...["--name", `Org ${slug}`],
+      ...["--admin-email", adminEmail],
+      ...["--admin-name", "Admin"],
+    ],
+    // The test's own environment, which may name another database than the process started with.
+    { env: process.env },
+  );
 }
 
 export async function createOrganization(adminEmail = newEmail()) {
