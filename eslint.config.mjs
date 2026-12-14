@@ -27,6 +27,12 @@ export default defineConfig(
             name,
             message: "Core uses Prisma for data and Zod for validation.",
           })),
+          patterns: [
+            {
+              regex: "^(@openrahat|\\..*)/plugin-(?!sdk($|/)|database($|/))",
+              message: "Core imports no plugin; an application lists them.",
+            },
+          ],
         },
       ],
       "no-restricted-syntax": [
@@ -35,6 +41,30 @@ export default defineConfig(
           selector: "MemberExpression[property.name=/^\\$(queryRawUnsafe|executeRawUnsafe)$/]",
           message: "Unsafe raw queries are not allowed.",
         },
+        // The import rules above do not see `import()`.
+        { selector: "ImportExpression", message: "Import statically, so the rules can see it." },
+      ],
+    },
+  },
+  // A plugin sees the platform only through the SDK.
+  {
+    files: ["packages/plugin-*/src/**/*.ts"],
+    ignores: ["packages/plugin-sdk/**", "packages/plugin-database/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(?!@openrahat/plugin-sdk$|\\.\\.?/(?!.*\\.\\.(/|$)))",
+              message: "A plugin imports only @openrahat/plugin-sdk and its own files.",
+            },
+          ],
+        },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        { selector: "ImportExpression", message: "A plugin imports statically." },
       ],
     },
   },

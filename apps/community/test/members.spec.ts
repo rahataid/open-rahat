@@ -51,7 +51,7 @@ describe("one user in two organizations", () => {
     expect(inB.user).toEqual(inA.user);
     expect(inA.organization.id).toBe(a.organizationId);
     expect(inB.organization.id).toBe(b.organizationId);
-    expect(inA.permissions).toEqual(["members.read", "members.manage"]);
+    expect(inA.permissions).toEqual(["members.read", "members.manage", "plugins.manage"]);
     expect(inB.permissions).toEqual(["members.read"]);
     // A name typed by one organization is not shown to the other.
     expect(inB.membership.displayName).not.toBe(inA.membership.displayName);

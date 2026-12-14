@@ -12,6 +12,9 @@ FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/community/package.json apps/community/
 COPY packages/core/package.json packages/core/
+COPY packages/plugin-database/package.json packages/plugin-database/
+COPY packages/plugin-notes/package.json packages/plugin-notes/
+COPY packages/plugin-sdk/package.json packages/plugin-sdk/
 RUN pnpm install --frozen-lockfile
 
 FROM deps AS build
@@ -20,11 +23,12 @@ COPY apps apps
 COPY packages packages
 RUN pnpm build && pnpm --filter @openrahat/community deploy --prod /app
 
-# Applies migrations, then exits. Kept apart so the app image has no Prisma CLI.
+# Applies core's migrations, then each plugin's, then exits. Kept apart so the app image has no Prisma CLI.
 FROM build AS migrate
 WORKDIR /workspace/packages/core
 USER node
-CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
+# Plugin migrations run from the deployed bundle, so they are the files the app will check.
+CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node /app/dist/migrate.js"]
 
 # The Community image holds only what @openrahat/community depends on.
 FROM ${NODE_IMAGE} AS community

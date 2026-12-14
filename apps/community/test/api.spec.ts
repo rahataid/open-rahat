@@ -6,7 +6,7 @@ import type { OpenAPIV3 } from "openapi-types";
 import request, { type Response } from "supertest";
 import { addMember, api, bearer, createOrganization, newEmail } from "./helpers";
 
-type Method = "get" | "post" | "delete";
+type Method = "get" | "post" | "put" | "delete";
 
 describe("Community API", () => {
   let document: OpenAPIV3.Document;
@@ -20,7 +20,7 @@ describe("Community API", () => {
 
   const operations = () =>
     Object.entries(resolved.paths).flatMap(([path, item]) =>
-      (["get", "post", "delete"] as const).flatMap((method) => {
+      (["get", "post", "put", "delete"] as const).flatMap((method) => {
         const operation = item?.[method];
         return operation ? [{ name: `${method} ${path}`, path, operation }] : [];
       }),
@@ -38,17 +38,37 @@ describe("Community API", () => {
 
   it("documents every route, with bearer security on all but health", () => {
     expect(document.info.title).toBe("OpenRahat Community");
-    expect(operations().map(({ name }) => name)).toEqual([
-      "get /health",
-      "get /me",
-      "get /members",
-      "post /members",
-      "get /members/{id}",
-      "delete /members/{id}",
-    ]);
+    const names = operations().map(({ name }) => name);
+    expect(names.sort()).toEqual(
+      [
+        "get /health",
+        "get /me",
+        "get /members",
+        "post /members",
+        "get /members/{id}",
+        "delete /members/{id}",
+        "get /plugins",
+        "put /activations/{pluginId}",
+        "delete /activations/{pluginId}",
+        "get /plugins/notes",
+        "post /plugins/notes",
+        "get /plugins/notes/{id}",
+      ].sort(),
+    );
     expect(document.components?.securitySchemes).toHaveProperty("bearer");
     for (const { path, operation } of operations()) {
       expect(operation.security).toEqual(path === "/health" ? undefined : [{ bearer: [] }]);
+    }
+  });
+
+  it("tags a plugin's routes and documents the platform's answers on them", () => {
+    const notes = operations().filter(({ path }) => path.startsWith("/plugins/notes"));
+    expect(notes).toHaveLength(3);
+    for (const { operation } of notes) {
+      expect(operation.tags).toContain("notes");
+      expect(Object.keys(operation.responses)).toEqual(
+        expect.arrayContaining(["400", "401", "403", "404"]),
+      );
     }
   });
 
@@ -74,7 +94,7 @@ describe("Community API", () => {
       const schema = body?.content["application/json"]?.schema as OpenAPIV3.SchemaObject;
       return body ? [{ name, schema }] : [];
     });
-    expect(bodies.map(({ name }) => name)).toEqual(["post /members"]);
+    expect(bodies.map(({ name }) => name).sort()).toEqual(["post /members", "post /plugins/notes"]);
     expect(bodies.flatMap(({ name, schema }) => loose(schema, name))).toEqual([]);
   });
 
@@ -117,5 +137,31 @@ describe("Community API", () => {
     check("post", "/members", await post(admin, {}), 400);
     check("post", "/members", await post(bearer(member.token), body), 403);
     check("delete", "/members/{id}", await request(api).delete(own).set(admin), 204);
+    check("get", "/plugins", await request(api).get("/plugins").set(admin), 200);
+    for (const method of ["put", "delete"] as const) {
+      const call = (id: string, auth: Record<string, string>) =>
+        request(api)[method](`/activations/${id}`).set(auth);
+      check(method, "/activations/{pluginId}", await call("nothing", admin), 404);
+      check(method, "/activations/{pluginId}", await call("Not-An-Id", admin), 400);
+      check(method, "/activations/{pluginId}", await call("nothing", {}), 401);
+    }
+
+    const list = () => request(api).get("/plugins/notes").set(admin);
+    const write = (auth: { Authorization: string }, payload: object) =>
+      request(api).post("/plugins/notes").set(auth).send(payload);
+    const reader = bearer((await addMember(org.token)).token);
+    check("get", "/plugins/notes", await list(), 404);
+    check("put", "/activations/{pluginId}", await request(api).put("/activations/notes").set(admin), 204);
+    check("put", "/activations/{pluginId}", await request(api).put("/activations/notes").set(reader), 403);
+    check("post", "/plugins/notes", await write(admin, { text: "hello" }), 201);
+    check("post", "/plugins/notes", await write(admin, {}), 400);
+    check("post", "/plugins/notes", await write(reader, { text: "no" }), 403);
+    check("get", "/plugins/notes", await list(), 200);
+    const [note] = (await list()).body as { id: string }[];
+    const one = (id: string) => request(api).get(`/plugins/notes/${id}`).set(admin);
+    check("get", "/plugins/notes/{id}", await one(note.id), 200);
+    check("get", "/plugins/notes/{id}", await one(randomUUID()), 404);
+    const off = await request(api).delete("/activations/notes").set(admin);
+    check("delete", "/activations/{pluginId}", off, 204);
   });
 });

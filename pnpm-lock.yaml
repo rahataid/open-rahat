@@ -60,6 +60,13 @@ importers:
       '@openrahat/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@openrahat/plugin-notes':
+        specifier: workspace:*
+        version: link:../../packages/plugin-notes
+    devDependencies:
+      '@openrahat/plugin-sdk':
+        specifier: workspace:*
+        version: link:../../packages/plugin-sdk
 
   packages/core:
     dependencies:
@@ -75,6 +82,12 @@ importers:
       '@nestjs/swagger':
         specifier: 11.4.8
         version: 11.4.8(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12)(reflect-metadata@0.2.2)
+      '@openrahat/plugin-database':
+        specifier: workspace:*
+        version: link:../plugin-database
+      '@openrahat/plugin-sdk':
+        specifier: workspace:*
+        version: link:../plugin-sdk
       '@prisma/adapter-pg':
         specifier: 7.10.1
         version: 7.10.1
@@ -90,13 +103,65 @@ importers:
       rxjs:
         specifier: 7.8.2
         version: 7.8.2
+      semver:
+        specifier: 7.8.6
+        version: 7.8.6
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      '@types/semver':
+        specifier: 7.8.0
+        version: 7.8.0
       prisma:
         specifier: 7.10.1
         version: 7.10.1(@types/node@24.19.4)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
+
+  packages/plugin-database:
+    dependencies:
+      '@openrahat/plugin-sdk':
+        specifier: workspace:*
+        version: link:../plugin-sdk
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
+
+  packages/plugin-notes:
+    dependencies:
+      '@openrahat/plugin-sdk':
+        specifier: workspace:*
+        version: link:../plugin-sdk
+
+  packages/plugin-sdk:
+    devDependencies:
+      '@nestjs/common':
+        specifier: 11.2.12
+        version: 11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
+      '@nestjs/core':
+        specifier: 11.2.12
+        version: 11.2.12(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@11.2.12)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/swagger':
+        specifier: 11.4.8
+        version: 11.4.8(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12)(reflect-metadata@0.2.2)
+      nestjs-zod:
+        specifier: 5.6.0
+        version: 5.6.0(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/swagger@11.4.8(@nestjs/common@11.2.12(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.2.12)(reflect-metadata@0.2.2))(rxjs@7.8.2)(zod@4.6.7)
+      reflect-metadata:
+        specifier: 0.2.2
+        version: 0.2.2
+      rxjs:
+        specifier: 7.8.2
+        version: 7.8.2
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
 packages:
 
@@ -898,6 +963,9 @@ packages:
 
   '@types/react@19.3.3':
     resolution: {integrity: sha512-K8uWpJc4teiuOPdiP1umjeA9rGMgVPiXuoL66fcS1QlwBT1WMqY8PORmub9FadopIs+RCW6siYEs7Lpq+vDlog==}
+
+  '@types/semver@7.8.0':
+    resolution: {integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==}
 
   '@types/stack-utils@2.0.3':
     resolution: {integrity: sha512-9aEbYZ3TbYMznPdcdr3SmIrLXwC/AKZXQeCf9Pgao5CKb8CyHuEX5jzWPTkvregvhRJHcpRO6BFoGW9ycaOkYw==}
@@ -3832,6 +3900,8 @@ snapshots:
   '@types/react@19.3.3':
     dependencies:
       csstype: 3.2.4
+
+  '@types/semver@7.8.0': {}
 
   '@types/stack-utils@2.0.3': {}
 

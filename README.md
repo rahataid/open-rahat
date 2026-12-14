@@ -1,11 +1,11 @@
 # OpenRahat
 
-Open-source, plugin-first humanitarian platform backend. **Status: Phase 1 (organizations).** Organizations, members, API tokens and database-enforced isolation; plugins and Rahat Cloud are not built yet. Plan: [T-001](docs/project/plans/T-001-plugin-foundation.md). Decisions: [ADRs](docs/decisions/).
+Open-source, plugin-first humanitarian platform backend. **Status: Phase 2 (plugins).** Organizations, members, API tokens, database-enforced isolation and a plugin runtime with one example plugin (`notes`); Rahat Cloud is not built yet. Plan: [T-001](docs/project/plans/T-001-plugin-foundation.md). Decisions: [ADRs](docs/decisions/).
 
 ## Run it
 Needs Docker with Compose v2 and `python3`.
 
-Copy the settings you need from [`.env.example`](.env.example) into a `.env` file in the repository root (never committed); Compose reads it automatically. `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `APP_DB_PASSWORD` are required. They are applied when the database is first created, so changing them later does not change the database.
+Copy the settings you need from [`.env.example`](.env.example) into a `.env` file in the repository root (never committed); Compose reads it automatically. `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `APP_DB_PASSWORD` and `PLUGIN_DB_SECRET` (at least 16 characters) are required. The first four are applied when the database is first created, so changing them later does not change the database; plugin passwords follow `PLUGIN_DB_SECRET` on the next start.
 
 ```bash
 docker compose up --build --wait
@@ -29,10 +29,30 @@ The token in the output is shown **once**; only its hash is stored, and a lost t
 | `GET /members`, `GET /members/{id}` | `admin`, `member` |
 | `POST /members` | `admin`: adds a person and returns their token once |
 | `DELETE /members/{id}` | `admin`: revokes the membership and its tokens |
+| `GET /plugins` | any token: installed plugins and whether yours has them active |
+| `PUT` / `DELETE /activations/{pluginId}` | `admin`: turns a plugin on or off; data is kept |
+| `GET /plugins/notes`, `GET /plugins/notes/{id}` | `admin`, `member`, while `notes` is active |
+| `POST /plugins/notes` | `admin`, while `notes` is active |
 
 The database itself keeps organizations apart: the application connects as a role that only sees rows of the organization it is working for ([ADR-006](docs/decisions/ADR-006-identity-and-organizations.md), [ADR-002](docs/decisions/ADR-002-plugin-model-and-data.md)).
 
+## Plugins
+A plugin is a package that imports only `@openrahat/plugin-sdk`. It adds NestJS routes under `/plugins/<id>`, its own permissions and its own tables. [`packages/plugin-notes`](packages/plugin-notes/src/index.ts) is the example:
 
+- [`src/index.ts`](packages/plugin-notes/src/index.ts): `definePlugin` with the id, SDK range, permissions per role, NestJS module and migrations folder.
+- `migrations/001_name.sql`: plain SQL. The platform adds row-level security and grants, and refuses anything that would cross organizations:
+  - every table needs `organization_id uuid NOT NULL`;
+  - unique keys and foreign keys include `organization_id`, join and partitioned tables too (a single uuid primary key with a default is fine; `serial` and identity keys are not);
+  - no `BEGIN` or `COMMIT`, no policies or grants of its own, no materialized views, and none of a `pg_dump` header or `SELECT ... INTO`;
+  - an applied file may not change.
+- Every route needs `@RequirePermission`; one without is closed.
+- Queries go through the injected `PluginDatabase`, with a Zod schema for the rows. Pass input as `$1` parameters. In a database function, never paste input into `EXECUTE`; use `EXECUTE ... USING`.
+
+To install one, add its package to `apps/community/package.json` and [`apps/community/src/plugins.ts`](apps/community/src/plugins.ts) (in a workspace package, also to the `tsconfig` references, the `Dockerfile` manifests and the `verify` volumes), then rebuild. Each organization activates it separately.
+
+**Plugins are not sandboxed.** They run in the application's process and can read its environment. Install only code you have reviewed ([ADR-002](docs/decisions/ADR-002-plugin-model-and-data.md)).
+
+## Check it
 Run every check (lint, typecheck, end-to-end tests, build) in Docker:
 
 ```bash
@@ -59,6 +79,9 @@ git config core.hooksPath .githooks
 |---|---|
 | `apps/community` | the Community distribution (composition root), its command line and end-to-end tests |
 | `packages/core` | the shared engine; database schema and migrations in `prisma/` |
+| `packages/plugin-sdk` | the only package a plugin imports |
+| `packages/plugin-database` | plugin database roles, migrations and connections |
+| `packages/plugin-notes` | the example plugin |
 | `db/init` | creates the unprivileged database role on first start |
 
 # Claude Code project setup

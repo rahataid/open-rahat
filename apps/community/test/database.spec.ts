@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { Client } from "pg";
 import { createOrganization } from "./helpers";
 
-const TABLES = ["organizations", "users", "memberships", "api_tokens"];
+const TABLES = ["organizations", "users", "memberships", "api_tokens", "plugin_activations"];
 
 describe("database isolation", () => {
   let db: Client;

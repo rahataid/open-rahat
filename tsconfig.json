@@ -1,4 +1,4 @@
 {
   "files": [],
-  "references": [{ "path": "packages/core" }, { "path": "apps/community" }]
+  "references": [{ "path": "packages/plugin-sdk" }, { "path": "packages/plugin-database" }, { "path": "packages/core" }, { "path": "packages/plugin-notes" }, { "path": "apps/community" }]
 }
