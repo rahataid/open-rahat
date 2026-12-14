@@ -97,3 +97,8 @@ End-to-end over real HTTP and the real database. Each run creates its own organi
 - Row-level security protects against missing filters, not against code that sets another context.
 - An admin who adds an existing person receives a token for that person's membership in the admin's organization only. Invitations would remove this later.
 - Test runs leave their organizations in the local database.
+
+## Changes during review (2026-12-14)
+- `POSTGRES_USER` and `POSTGRES_DB` come from `.env`.
+- Compose always builds the `community` and `migrate` images.
+- The application logs whether the database connected and stops if it did not (ADR-007).
