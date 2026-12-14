@@ -4,9 +4,9 @@
 - Current task: T-001
 - Last developer approval: 2026-12-14, chat: "Approve plan" (Phase 5)
 - Last verified commit/diff: MPL-2.0 license change, `verify.py --task T-001` PASS in Docker, 2026-12-14; merged as `bafc50f`, CI passed on `5cd6b0f`
-- Passing application tests: 131 (end-to-end HTTP, database isolation, plugin migrations, boot checks, import rules, the outside plugin)
+- Passing application tests: 132 (end-to-end HTTP, database isolation, plugin migrations, boot checks, import rules, the outside plugin)
 - Active blockers: none
-- Next action: carry out the Phase 5 plan; developer protects `main` and turns on private vulnerability reporting
+- Next action: fix the open high finding (outside-plugin install) and record the rest (Phase 5 plan, Results); push; open the pull request; developer protects `main` and turns on private vulnerability reporting
 
 ## Session log
 | Date | Task | Status | Evidence | Feedback / next |

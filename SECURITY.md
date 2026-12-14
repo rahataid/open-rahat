@@ -15,5 +15,6 @@ Say what an attacker can do, how to reproduce it, and which commit you used. Nev
 ## What to know
 - OpenRahat has no release yet. Fixes go to `main`.
 - Plugins run inside the application and are **not sandboxed**: their code can read what the application can. Install only code you have reviewed ([ADR-002](docs/decisions/ADR-002-plugin-model-and-data.md)).
+- Plugin code is also loaded by the migration step, which holds the database owner's password.
 - A plugin's own SQL can change which organization it works for, within its own tables ([ADR-002](docs/decisions/ADR-002-plugin-model-and-data.md)).
 - Known limits, such as no rate limiting, are listed in [ADR-006](docs/decisions/ADR-006-identity-and-organizations.md).

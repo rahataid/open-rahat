@@ -44,6 +44,8 @@ Rules for the code:
 
 ## Install into Community
 
+> **Known problem:** these steps do not build as written. The `Dockerfile` does not copy your tarball, and it refuses `plugin-checkins` in the default image. See the `build-checkins` stage in the [`Dockerfile`](../../Dockerfile) for a build that works.
+
 An operator adds your tarball to the application, lists the plugin and rebuilds:
 
 1. `pnpm --filter @openrahat/community add <path to the tarball>`

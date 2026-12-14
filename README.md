@@ -62,7 +62,7 @@ python3 scripts/verify.py --task LOCAL --profile security
 ```
 
 ```bash
-docker compose down
+docker compose --profile verify down
 ```
 
 For editor types, install and build locally once, and again after dependencies or package APIs change (Node 24, pnpm 11). Checks still count only in Docker.

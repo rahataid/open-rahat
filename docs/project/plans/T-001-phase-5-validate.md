@@ -61,6 +61,18 @@ From the [T-001 plan](T-001-plugin-foundation.md), Cloud lines left out. Each al
 | `checkins` installs into Community with no core change | `checkins.spec.ts`, against the image built by the `build-checkins` stage |
 | `/openapi.json` is valid, lists each plugin's routes and matches real responses | `api.spec.ts` and `checkins.spec.ts` (coverage enforced since this phase) |
 
+## Results so far (2026-12-14, commit `5c612fc`)
+- Fresh clone: the README's run steps work; `verify.py --task LOCAL --profile security` PASS, 132 tests.
+- Security review: no critical or high.
+  - Medium: plugin code runs in `migrate` with the database owner's password (reproduced).
+  - Medium: the `verify` container mounts the repository read-write, so it can plant `compose.override.yaml` or edit `scripts/verify.py`, despite the comment in `compose.yaml`.
+  - Medium: the only admin's leaked token cannot be revoked; there is no rotation command.
+  - Low: PostgreSQL large objects are outside organization isolation. More bodies are logged before authentication than ADR-006 says.
+- QA: `verify.py --task T-001 --profile security` PASS; CI not run.
+  - **High, open:** the outside-plugin install steps do not build (now marked as a known problem, not fixed).
+  - Medium: the coverage check ignores `PATCH`; the teardown command left services running (fixed in README).
+  - Low: 413 and 415 are undocumented; error schemas are loose; `06-project-setup.md` is stale; two unreachable 403s are core routes, not plugin routes.
+
 ## Dependencies
 No new package.
 
