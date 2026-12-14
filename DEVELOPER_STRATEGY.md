@@ -44,6 +44,9 @@ Stated by the developer in chat. Claude adds or updates a row whenever a design 
 | 2026-12-14 | Plugins import only the SDK, which re-exports the NestJS and Zod pieces they need (ADR-002). |
 | 2026-12-14 | Phase 2 is proven with `notes` in the workspace; the build from a packed SDK outside it stays in Phase 3. |
 | 2026-12-14 | Every piece of work ends with a review guide: what was done and what to review in the code. |
+| 2026-12-14 | The outside plugin `checkins` is installed only in a second distribution built for verification; the default Community image stays as it is (Phase 3 plan). |
+| 2026-12-14 | Every copy of the SDK hands out the same `PluginDatabase` injection token, so an outside plugin with its own copy still gets its database (ADR-002). |
+| 2026-12-14 | The high `effect` advisory is fixed with a pnpm override, dropped when Prisma updates (Phase 3 plan). |
 
 ## Issue approval
 

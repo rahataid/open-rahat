@@ -1,6 +1,6 @@
 # Plan: T-001 Phase 3, independent plugin development
 
-- Status: APPROVED (developer, chat, "Approve it", 2026-12-14), with both recommended decisions. The SDK fix below was approved too (chat, "Approve the fix"). Pull request 2 merged; being built on `feat/T-001-phase-3-independence`
+- Status: APPROVED (developer, chat, "Approve it", 2026-12-14), with both recommended decisions. The SDK fix below was approved too (chat, "Approve the fix"). Built on `feat/T-001-phase-3-independence`, in review
 - Source: [T-001 plan](T-001-plugin-foundation.md), Phase 3. Written against `origin/feat/T-001-phase-2-plugins` (pull request 2, open, CI passed).
 - Starts after: pull request 2 is merged.
 
@@ -84,3 +84,35 @@ Run in a scratch copy of the Phase 2 branch; nothing in the repository changed.
 - No install setting tried fixes it and keeps the lockfile: `dedupePeerDependents`, `dedupeInjectedDeps`, injected `dependenciesMeta`, an override, SDK as a runtime dependency. `pnpm deploy --legacy` gives one copy but ignores the lockfile, which the Phase 0 review fixed deliberately.
 
 **Fix, approved by the developer (2026-12-14):** `packages/plugin-sdk/src/database.ts` registers the `PluginDatabase` class under `Symbol.for(...)`, so every copy of the SDK hands out the same token. No new export. Tried in the scratch copy: two module copies, one token, and compiled constructors still name `PluginDatabase`. It also covers operators whose package manager installs a second copy. It would be its own commit before `checkins`, so test 7 still holds.
+
+## Result (2026-12-14)
+`verify.py --task T-001` in Docker: PASS, 131 tests in 12 suites, both distributions built.
+
+| Acceptance | Proof |
+|---|---|
+| 1 to 4, 6 | [`checkins.spec.ts`](../../../apps/community/test/checkins.spec.ts) over HTTP against `community-checkins`; the community image build also refuses `plugin-checkins` in the default distribution |
+| 4, same class names | [`document.spec.ts`](../../../packages/core/test/document.spec.ts), seen failing first |
+| 5 | a `RUN` check in the `sdk-pack` stage |
+| 7 | `git show --name-only` of commit `8fa9c65` lists nothing under `packages/` |
+
+### Done beyond or differently from the plan
+- **Core fix** (its own commit, the plan's risk came true): two plugins with the same DTO class name shared one OpenAPI schema. Each plugin is now documented apart; its schema and operation names start with its id.
+- **SDK fix** (approved in chat): one `PluginDatabase` token across copies. Built without it, `community-checkins` does not start.
+- The example names `zod` and `nestjs-zod` as peer dependencies too, so `tsc` can name their types.
+- ESLint no longer lints other sessions' checkouts under `.claude/worktrees/`, which failed the commit hook.
+- `effect` overridden to 3.22.6. `pnpm audit`: the high is gone, 5 moderate remain in development tools; `--prod` clean.
+
+### Reviews
+Independent security review of `d3d5a21`: no critical, high or medium; four low.
+
+| Low finding | Outcome |
+|---|---|
+| The second distribution could reach the real database | Fixed: its own Compose network; `db` no longer resolves from it |
+| Only-the-SDK-entry lockfile rule was not enforced | Fixed: the build fails on any other lockfile change (seen failing) |
+| Plugin code runs in the migrate step with the owner password; `migrate` is not hardened | Guide warns. Hardening `migrate` not done: it changes the default distribution, outside this plan |
+| `pnpm add` ignores a plugin's lockfile | Guide tells the operator to review the lockfile diff |
+
+Also noted: register the `@openrahat` npm scope before publishing; the `security` profile in `verify.config.json` is still empty (older than this phase).
+
+### Not checked
+CI on Linux; a real operator installing on their own machine; a second plugin author following the guide (its build commands were run in a container, the install steps through the Docker stage).

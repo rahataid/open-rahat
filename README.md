@@ -1,6 +1,6 @@
 # OpenRahat
 
-Open-source, plugin-first humanitarian platform backend. **Status: Phase 2 (plugins).** Organizations, members, API tokens, database-enforced isolation and a plugin runtime with one example plugin (`notes`); Rahat Cloud is not built yet. Plan: [T-001](docs/project/plans/T-001-plugin-foundation.md). Decisions: [ADRs](docs/decisions/).
+Open-source, plugin-first humanitarian platform backend. **Status: Phase 3 (independent plugin development).** Organizations, members, API tokens, database-enforced isolation, a plugin runtime and two example plugins: `notes` in the workspace and `checkins` outside it; Rahat Cloud is not built yet. Plan: [T-001](docs/project/plans/T-001-plugin-foundation.md). Decisions: [ADRs](docs/decisions/).
 
 ## Run it
 Needs Docker with Compose v2 and `python3`.
@@ -50,6 +50,8 @@ A plugin is a package that imports only `@openrahat/plugin-sdk`. It adds NestJS 
 
 To install one, add its package to `apps/community/package.json` and [`apps/community/src/plugins.ts`](apps/community/src/plugins.ts) (in a workspace package, also to the `tsconfig` references, the `Dockerfile` manifests and the `verify` volumes), then rebuild. Each organization activates it separately.
 
+To write a plugin outside this repository, with only the packed SDK, start from [`examples/plugin-checkins`](examples/plugin-checkins/README.md). It is not in the default Community image; the checks build a second distribution that has it.
+
 **Plugins are not sandboxed.** They run in the application's process and can read its environment. Install only code you have reviewed ([ADR-002](docs/decisions/ADR-002-plugin-model-and-data.md)).
 
 ## Check it
@@ -81,7 +83,8 @@ git config core.hooksPath .githooks
 | `packages/core` | the shared engine; database schema and migrations in `prisma/` |
 | `packages/plugin-sdk` | the only package a plugin imports |
 | `packages/plugin-database` | plugin database roles, migrations and connections |
-| `packages/plugin-notes` | the example plugin |
+| `packages/plugin-notes` | the example plugin that ships with Community |
+| `examples/` | a plugin built outside the workspace, and the plugin list of the build that adds it |
 | `db/init` | creates the unprivileged database role on first start |
 
 # Claude Code project setup
