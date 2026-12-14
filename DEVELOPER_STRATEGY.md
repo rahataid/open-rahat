@@ -37,6 +37,7 @@ Stated by the developer in chat. Claude adds or updates a row whenever a design 
 | 2026-12-14 | Before a PR is opened, the status records cover all work on the branch and the developer is sent a summary of it. |
 | 2026-12-14 | The database owner, database name and passwords come from `.env`, with `.env.example` as the reference to fill in. |
 | 2026-12-14 | The application logs whether each service it connects to was reached, such as the database or later Redis (ADR-007). |
+| 2026-12-14 | Every piece of work ends with a review guide: what was done and what to review in the code. |
 
 ## Issue approval
 
