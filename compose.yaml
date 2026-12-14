@@ -4,16 +4,16 @@ services:
   db:
     image: postgres:18.7-bookworm@sha256:e742a2668255221388004f3a42b6150a2103f5054ab3a4a93ae9e4f01e551c35
     environment:
-      POSTGRES_USER: openrahat_owner
+      POSTGRES_USER: "${POSTGRES_USER:?set it in .env}"
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set it in .env}"
-      POSTGRES_DB: openrahat
+      POSTGRES_DB: "${POSTGRES_DB:?set it in .env}"
       APP_DB_PASSWORD: "${APP_DB_PASSWORD:?set it in .env}"
     volumes:
       - db-data:/var/lib/postgresql
       - ./db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       # Over TCP, which the server only listens on once first-time setup has finished.
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "openrahat_owner", "-d", "openrahat"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${POSTGRES_USER}", "-d", "${POSTGRES_DB}"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -22,7 +22,8 @@ services:
     build: { context: ., target: migrate }
     environment:
       DB_HOST: db
-      DB_NAME: openrahat
+      DB_NAME: "${POSTGRES_DB:?set it in .env}"
+      POSTGRES_USER: "${POSTGRES_USER:?set it in .env}"
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set it in .env}"
     depends_on:
       db: { condition: service_healthy }
@@ -36,7 +37,7 @@ services:
     ports: ["127.0.0.1:${COMMUNITY_PORT:-3000}:3000"]
     environment:
       DB_HOST: db
-      DB_NAME: openrahat
+      DB_NAME: "${POSTGRES_DB:?set it in .env}"
       APP_DB_PASSWORD: "${APP_DB_PASSWORD:?set it in .env}"
     depends_on:
       db: { condition: service_healthy }
@@ -72,7 +73,7 @@ services:
       API_URL: http://community:3000
       # For the command line and the direct SQL checks; the app role only, never the owner.
       DB_HOST: db
-      DB_NAME: openrahat
+      DB_NAME: "${POSTGRES_DB:?set it in .env}"
       APP_DB_PASSWORD: "${APP_DB_PASSWORD:?set it in .env}"
     depends_on:
       community: { condition: service_healthy }

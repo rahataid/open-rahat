@@ -63,7 +63,7 @@ All in `packages/core`: `prisma/`, `src/database/`, `src/auth/`, `src/organizati
 
 ### Docker and configuration
 - New services: `db` (PostgreSQL 18.7, healthcheck) and one-shot `migrate` (`prisma migrate deploy`). `community` starts after both and does not contain the Prisma CLI.
-- New `.env` values, required, no default: `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`. **You add them to your `.env`;** `.env.example` documents them.
+- New `.env` values, required, no default: `POSTGRES_PASSWORD`, `APP_DB_PASSWORD`, and (added in review) `POSTGRES_USER`, `POSTGRES_DB`. **You add them to your `.env`;** `.env.example` documents them.
 - CI sets throwaway values. The database uses a named volume; passwords apply only when it is first created.
 
 ### New dependencies (approving this plan approves these)

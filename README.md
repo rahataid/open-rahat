@@ -5,7 +5,7 @@ Open-source, plugin-first humanitarian platform backend. **Status: Phase 1 (orga
 ## Run it
 Needs Docker with Compose v2 and `python3`.
 
-Copy the settings you need from [`.env.example`](.env.example) into a `.env` file in the repository root (never committed); Compose reads it automatically. `POSTGRES_PASSWORD` and `APP_DB_PASSWORD` are required. They are applied when the database is first created, so changing them later does not change the database.
+Copy the settings you need from [`.env.example`](.env.example) into a `.env` file in the repository root (never committed); Compose reads it automatically. `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `APP_DB_PASSWORD` are required. They are applied when the database is first created, so changing them later does not change the database.
 
 ```bash
 docker compose up --build --wait
