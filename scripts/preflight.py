@@ -86,6 +86,12 @@ def docker_required():
 def detect_stack():
     """Tool specs inferred from project files, so a new project needs no extra configuration."""
     f = lambda n: (root / n).is_file()
+    required = docker_required()
+    docker = {"name": "docker", "check": ["docker", "--version"], "level": "required" if required else "recommended", "daemon": True,
+              "hint": "install Docker Desktop: https://docs.docker.com/get-docker/"}
+    if required:
+        add("OK", "app toolchain (Node, Go, ...) comes from the Docker image; not checked on this machine")
+        return [docker]
     tools = []
     pkg = read_json("package.json") if f("package.json") else None
     if pkg is not None or f(".node-version") or f(".nvmrc"):
@@ -115,9 +121,8 @@ def detect_stack():
         tools.append({"name": "go", "check": ["go", "version"], "level": "required", "brew": "go", "hint": "https://go.dev/dl/"})
     if f("Cargo.toml"):
         tools.append({"name": "cargo", "check": ["cargo", "--version"], "level": "required", "hint": "install Rust via https://rustup.rs"})
-    if docker_required() or any(f(n) for n in ("Dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml")) or (root / ".devcontainer").is_dir():
-        tools.append({"name": "docker", "check": ["docker", "--version"], "level": "required" if docker_required() else "recommended", "daemon": True,
-                      "hint": "install Docker Desktop: https://docs.docker.com/get-docker/"})
+    if any(f(n) for n in ("Dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml")) or (root / ".devcontainer").is_dir():
+        tools.append(docker)
     return tools
 
 

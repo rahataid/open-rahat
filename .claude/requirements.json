@@ -1,5 +1,5 @@
 {
-  "_comment": "Tools every project needs. Stack tools (node, pnpm/yarn/npm, python extras, go, cargo) and Docker (once docker_required is true in scripts/verify.config.json) are detected from project files by scripts/preflight.py; add entries here for anything else. level: required (missing = blocker) or recommended (missing = warning). brew is the Homebrew package offered by `preflight.py --ask`; hint is shown when no safe install command exists. Plugins come from enabledPlugins and extraKnownMarketplaces in .claude/settings.json.",
+  "_comment": "Tools every project needs. Stack tools (node, pnpm/yarn/npm, python extras, go, cargo) are detected from project files by scripts/preflight.py; once docker_required is true in scripts/verify.config.json they come from the Docker image and only Docker is checked. Add entries here for any other tool needed on this machine. level: required (missing = blocker) or recommended (missing = warning). brew is the Homebrew package offered by `preflight.py --ask`; hint is shown when no safe install command exists. Plugins come from enabledPlugins and extraKnownMarketplaces in .claude/settings.json.",
   "tools": [
     {
       "name": "git",

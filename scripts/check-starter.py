@@ -10,7 +10,7 @@ required = [
     ".claude/hooks/session-start.py", ".claude/hooks/stop-reminder.py",
     "scripts/preflight.py", "scripts/verify.py", "scripts/verify.config.json",
     ".github/workflows/ci.yml", ".github/pull_request_template.md", ".github/labels.json",
-    "scripts/gh-labels.py",
+    "scripts/gh-labels.py", "scripts/gh-pull.py", "docs/project/README.md",
 ]
 errors = [f"Missing {p}" for p in required if not (root / p).is_file()]
 generated = {"node_modules", ".nx", ".next", "dist", ".artifacts", ".git", ".venv", "venv", "__pycache__"}

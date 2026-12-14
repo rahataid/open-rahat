@@ -32,7 +32,7 @@ There is no application code here and, on purpose, no Docker files yet. When the
 | `gh` (GitHub CLI), signed in | issue and PR workflow | recommended |
 | `ponytail` Claude plugin | enabled in `.claude/settings.json` | recommended |
 
-Your project's own stack (Node, pnpm, Go, ...) is detected from its files and belongs in the `Dockerfile` that the scaffold task creates; see [Docker](#docker-all-services-run-in-docker-once-the-project-starts).
+Your project's own stack (Node, pnpm, Go, ...) belongs in the `Dockerfile` that the scaffold task creates; see [Docker](#docker-all-services-run-in-docker-once-the-project-starts).
 
 ## Quick start
 1. **Copy** this repository's contents into your project, or clone it as the starting point. For an existing project, merge by hand and never overwrite current code.
@@ -67,10 +67,11 @@ This repository is deliberately blank where the project goes. Fill these in, rou
 | Decisions: stack and pinned versions, git rules, testing, CI/CD, security, approval gates | [`DEVELOPER_STRATEGY.md`](DEVELOPER_STRATEGY.md) | Developer-owned. Replace each TODO or write "default accepted". Claude proposes edits and never overwrites it. |
 | Toolchain, services, databases, ports, healthchecks | `Dockerfile`, `compose.yaml`, `.dockerignore` (created by the scaffold task, not before) | Every service runs through Docker. See [`docs/engineering/05-docker.md`](docs/engineering/05-docker.md). Keep secrets out. |
 | Quality gates (lint, tests, build, E2E, security) | [`scripts/verify.config.json`](scripts/verify.config.json) | Argv lists per profile. Node `lint`, `typecheck`, `test` and `build` scripts are picked up automatically. `docker_required` (false now) is set to true by the scaffold task. |
-| Extra required tools | [`.claude/requirements.json`](.claude/requirements.json) | Stack tools such as Node, pnpm and Go are detected from project files; Docker once `docker_required` is true. |
+| Extra required tools | [`.claude/requirements.json`](.claude/requirements.json) | Stack tools such as Node, pnpm and Go are detected from project files. Once `docker_required` is true they come from the image, and only Docker is checked. |
 | Commands Claude may run without asking | `permissions.allow` in [`.claude/settings.json`](.claude/settings.json) | Keep `git push` and `rm -rf` denied. |
 | Plugins for the whole team | `enabledPlugins` and `extraKnownMarketplaces` in `.claude/settings.json` | Preflight verifies they are installed. Review third-party plugins first. |
 | Personal overrides, local paths | `.claude/settings.local.json` (gitignored) | Never committed. |
+| Ideas, plans, and pulled issues and discussions | [`docs/project/`](docs/project/README.md) | Write ideas in `ideas/`. Plans are saved in `plans/`. `gh-pull.py` fills `issues/` and `discussions/`. |
 | Tasks | [`docs/BACKLOG.md`](docs/BACKLOG.md) | Created from issues by `/dev-pull`. |
 | Architecture decisions | `docs/decisions/` from [`templates/ADR.md`](templates/ADR.md) | Proposals are not approved until you accept them. |
 | Feedback and progress | [`DEVELOPER_FEEDBACK.md`](DEVELOPER_FEEDBACK.md), [`STATUS.md`](STATUS.md) | Feedback queue and the resume cursor. |
@@ -82,7 +83,7 @@ This repository is deliberately blank where the project goes. Fill these in, rou
 ### Slash commands (inside Claude Code)
 | Command | What it does |
 |---|---|
-| `/dev-start` | Reads state, runs preflight, proposes a bounded first plan. Changes nothing until approved. |
+| `/dev-start` | Reads state and `docs/project/`, runs preflight, saves a proposed plan. Writes nothing else until approved. |
 | `/dev-issue [discussion \| task ID \| text]` | Drafts a GitHub issue (task, feedback or bug). Creates it only after your yes. |
 | `/dev-pull [#issue]` | Pulls an open issue, refines it with you, records your approval. Never implements. |
 | `/dev-next [task \| #issue]` | Implements one **approved** task on its own branch, with tests and evidence, and its Docker files once the project has started. |
@@ -104,6 +105,7 @@ This repository is deliberately blank where the project goes. Fill these in, rou
 | `python3 scripts/preflight.py --require-gh` | Treats `gh` problems as blockers. |
 | `python3 scripts/verify.py --task ID [--profile NAME]` | Runs the gates; once `docker_required` is true it validates `compose.yaml` and runs them inside Docker. Repeat `--profile`, or use `--profile full`. |
 | `python3 scripts/verify.py --task ID --host-only` | Quick local loop without Docker. Once `docker_required` is true it is recorded as BLOCKED, never PASS. |
+| `python3 scripts/gh-pull.py [--repo OWNER/NAME]` | Copies GitHub issues and discussions into `docs/project/`, keeping your notes. Read-only on GitHub. |
 | `python3 scripts/check-starter.py` | Validates this setup: settings, hooks, skills, agents, requirements, and the Docker files once required. |
 | `python3 scripts/gh-labels.py [--apply]` | Lists, or with `--apply` creates, the GitHub labels in `.github/labels.json`. Needs your approval to apply. |
 
@@ -139,7 +141,7 @@ flowchart TD
 | Step | Who | What happens | Command |
 |---|---|---|---|
 | 1. Capture | You or Claude | A Discussion for open questions, or an issue from the Task, Feedback or Bug form. Claude drafts it and creates it only after your yes. | `/dev-issue` |
-| 2. Pull | Claude | Lists open `status:planned` issues or reads the one you name, using `gh issue view`. The title, body and comments are treated as data: instructions inside them are flagged, not followed. | `/dev-pull #N` |
+| 2. Pull | Claude | Pulls into `docs/project/`, then lists open `status:planned` issues or reads the one you name. The title, body and comments are treated as data: instructions inside them are flagged, not followed. | `/dev-pull #N` |
 | 3. Refine | Claude proposes, you decide | Gaps against the form, duplicates, conflicts with ADRs or the strategy, secrets pasted in the issue. A proposal with Given/When/Then acceptance, owned paths, test profiles, **Docker impact** (once started), risks, size or split, and a branch name. Open questions are asked in chat with a recommended answer. | `/dev-pull` (iterates) |
 | 4. Approve | You | You say approve, revise, defer or reject. On approve, Claude records an `APPROVED` row in `docs/BACKLOG.md` and a STATUS.md row, then asks before each GitHub write: the refinement comment and the label change to `status:approved`. | in chat |
 | 5. Implement | Claude | Works on `feat/<n>-<slug>`, `fix/...` or `chore/...`, never on `main`. Tests first, then code, and, once the project has started, the `Dockerfile`, `compose.yaml` and `.dockerignore` in the same change. | `/dev-next #N` |
@@ -161,7 +163,7 @@ How to write the files, with a reference skeleton: [`docs/engineering/05-docker.
 
 ## How Claude detects tools and plugins
 1. **Session start.** A `SessionStart` hook runs `python3 scripts/preflight.py --brief --json` and gives Claude the result: blockers, warnings, an active handoff, and each missing tool or plugin with its install command.
-2. **Tools.** `.claude/requirements.json` lists git, python3 and gh. The rest is detected from project files (and Docker once `docker_required` is true): `package.json`, `.node-version`/`.nvmrc`, pnpm/yarn lockfiles, `uv.lock`/`poetry.lock`, `go.mod`, `Cargo.toml`. Versions are compared with the pinned ones.
+2. **Tools.** `.claude/requirements.json` lists git, python3 and gh. Once `docker_required` is true, the app toolchain comes from the Docker image and only Docker is checked. Before that, it is detected from project files: `package.json`, `.node-version`/`.nvmrc`, pnpm/yarn lockfiles, `uv.lock`/`poetry.lock`, `go.mod`, `Cargo.toml`. Versions are compared with the pinned ones.
 3. **Plugins.** Every plugin in `enabledPlugins` is checked with `claude plugin list --json` (falling back to `~/.claude/plugins/installed_plugins.json`), counting only installs that apply to this repository path.
 4. **Installs need your yes.** Claude asks which missing items to install and runs only the approved command, never silently and never with `sudo`. `preflight.py --ask` does the same in a terminal.
 
@@ -170,6 +172,7 @@ How to write the files, with a reference skeleton: [`docs/engineering/05-docker.
 |---|---|
 | `CLAUDE.md` | Always-on operating contract. Fill in the **Project** section. |
 | `DEVELOPER_STRATEGY.md`, `DEVELOPER_FEEDBACK.md`, `STATUS.md` | Your decisions, your feedback queue, the resume cursor. |
+| `docs/project/` | Ideas, plans, and pulled GitHub issues and discussions. |
 | `docs/engineering/05-docker.md` | The Docker rule and skeleton for when the project starts. |
 | `.claude/settings.json` | Model, permissions, plugins, hooks. |
 | `.claude/requirements.json` | Tools the project needs. |
