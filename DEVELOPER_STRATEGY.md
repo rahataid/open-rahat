@@ -37,6 +37,12 @@ Stated by the developer in chat. Claude adds or updates a row whenever a design 
 | 2026-12-14 | Before a PR is opened, the status records cover all work on the branch and the developer is sent a summary of it. |
 | 2026-12-14 | The database owner, database name and passwords come from `.env`, with `.env.example` as the reference to fill in. |
 | 2026-12-14 | The application logs whether each service it connects to was reached, such as the database or later Redis (ADR-007). |
+| 2026-12-14 | Plugins write parameterized SQL with a Zod schema for each query's rows; no query builder (ADR-002). |
+| 2026-12-14 | Each plugin has a runtime database role and a separate owner role that logs in itself to migrate (ADR-002). |
+| 2026-12-14 | A plugin declares which built-in roles get its permissions; they apply only while the organization has the plugin active (ADR-002). |
+| 2026-12-14 | Plugin database passwords are derived from one `.env` value, `PLUGIN_DB_SECRET` (ADR-002). |
+| 2026-12-14 | Plugins import only the SDK, which re-exports the NestJS and Zod pieces they need (ADR-002). |
+| 2026-12-14 | Phase 2 is proven with `notes` in the workspace; the build from a packed SDK outside it stays in Phase 3. |
 | 2026-12-14 | Every piece of work ends with a review guide: what was done and what to review in the code. |
 
 ## Issue approval

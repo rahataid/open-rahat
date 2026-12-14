@@ -1,6 +1,6 @@
 # Plan: T-001 Phase 1, organizations and isolation
 
-- Status: APPROVED (developer, chat, 2026-12-14); built, in review
+- Status: DONE; merged by the developer in pull request 1 (2026-12-14), CI passed
 - Source: [T-001 plan](T-001-plugin-foundation.md), step 1. Phase 0 approved in chat, 2026-12-14.
 - Decisions: [ADR-005](../../decisions/ADR-005-validation-with-zod.md) (Zod), [ADR-006](../../decisions/ADR-006-identity-and-organizations.md) (identity), [ADR-002](../../decisions/ADR-002-plugin-model-and-data.md) (data access).
 
