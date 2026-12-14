@@ -5,7 +5,7 @@ Open-source, plugin-first humanitarian platform backend. **Status: Phase 0 (scaf
 ## Run it
 Needs Docker with Compose v2 and `python3`.
 
-Settings are optional. Put them in a `.env` file in the repository root (never committed); Compose reads it automatically. For example `COMMUNITY_PORT=3001`.
+Settings are optional. Put them in a `.env` file in the repository root (never committed); Compose reads it automatically. [`.env.example`](.env.example) lists them.
 
 ```bash
 docker compose up --build --wait
