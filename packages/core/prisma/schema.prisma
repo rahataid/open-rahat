@@ -1,0 +1,73 @@
+// Row-level security, grants and checks are not expressible here: see the migration SQL.
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["core"]
+}
+
+enum Role {
+  admin
+  member
+
+  @@schema("core")
+}
+
+model Organization {
+  id          String       @id @default(uuid()) @db.Uuid
+  slug        String       @unique
+  name        String
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  memberships Membership[]
+
+  @@map("organizations")
+  @@schema("core")
+}
+
+/// Global identity. Anything an organization says about a person belongs on the membership.
+model User {
+  id          String       @id @default(uuid()) @db.Uuid
+  email       String       @unique
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  memberships Membership[]
+
+  @@map("users")
+  @@schema("core")
+}
+
+model Membership {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  displayName    String       @map("display_name")
+  role           Role
+  revokedAt      DateTime?    @map("revoked_at") @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id])
+  tokens         ApiToken[]
+
+  @@unique([organizationId, userId])
+  @@unique([id, organizationId])
+  @@index([userId])
+  @@map("memberships")
+  @@schema("core")
+}
+
+model ApiToken {
+  id             String     @id @default(uuid()) @db.Uuid
+  membershipId   String     @map("membership_id") @db.Uuid
+  organizationId String     @map("organization_id") @db.Uuid
+  tokenHash      String     @unique @map("token_hash")
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  // Composite, so a token cannot name a different organization than its membership.
+  membership     Membership @relation(fields: [membershipId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  @@index([membershipId])
+  @@map("api_tokens")
+  @@schema("core")
+}

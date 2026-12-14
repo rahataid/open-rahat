@@ -1,6 +1,6 @@
 {
   "_comment": "Quality gates run by scripts/verify.py. docker_required is false until the project starts: the task that scaffolds the project sets it to true and adds Dockerfile, compose.yaml (with a `verify` service) and .dockerignore; from then on every gate runs in Docker and a run outside Docker can never PASS. base always runs; add profiles for UI, security, etc. A listed profile with no commands is BLOCKED, never PASS. Node scripts named lint, typecheck, test and build in package.json are added to base automatically (autodetect_node_scripts). Each cmd is an argv list run from the repository root.",
-  "docker_required": false,
+  "docker_required": true,
   "autodetect_node_scripts": true,
   "profiles": {
     "base": [

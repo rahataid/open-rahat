@@ -1,15 +1,78 @@
+# OpenRahat
+
+Open-source, plugin-first humanitarian platform backend. **Status: Phase 1 (organizations).** Organizations, members, API tokens and database-enforced isolation; plugins and Rahat Cloud are not built yet. Plan: [T-001](docs/project/plans/T-001-plugin-foundation.md). Decisions: [ADRs](docs/decisions/).
+
+## Run it
+Needs Docker with Compose v2 and `python3`.
+
+Copy the settings you need from [`.env.example`](.env.example) into a `.env` file in the repository root (never committed); Compose reads it automatically. `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `APP_DB_PASSWORD` are required. They are applied when the database is first created, so changing them later does not change the database.
+
+```bash
+docker compose up --build --wait
+```
+
+Then open <http://localhost:3000/docs> (OpenAPI: <http://localhost:3000/openapi.json>). If port 3000 is taken, set `COMMUNITY_PORT` in `.env` and use that port.
+
+### First organization
+There is no signup and no admin key. Create an organization and its first administrator from the command line:
+
+```bash
+docker compose run --rm community node dist/cli.js create-organization --slug demo-a --name "Demo A" --admin-email admin@example.test --admin-name "Admin A"
+```
+
+The token in the output is shown **once**; only its hash is stored, and a lost token cannot be recovered. In `/docs`, press **Authorize** and paste it. A token belongs to one organization.
+
+| Route | Who |
+|---|---|
+| `GET /health` | anyone |
+| `GET /me` | any token: your user, organization, role and permissions |
+| `GET /members`, `GET /members/{id}` | `admin`, `member` |
+| `POST /members` | `admin`: adds a person and returns their token once |
+| `DELETE /members/{id}` | `admin`: revokes the membership and its tokens |
+
+The database itself keeps organizations apart: the application connects as a role that only sees rows of the organization it is working for ([ADR-006](docs/decisions/ADR-006-identity-and-organizations.md), [ADR-002](docs/decisions/ADR-002-plugin-model-and-data.md)).
+
+
+Run every check (lint, typecheck, end-to-end tests, build) in Docker:
+
+```bash
+python3 scripts/verify.py --task LOCAL
+```
+
+```bash
+docker compose down
+```
+
+For editor types, install and build locally once, and again after dependencies or package APIs change (Node 24, pnpm 11). Checks still count only in Docker.
+
+```bash
+pnpm install --frozen-lockfile && pnpm build
+```
+
+To lint before each commit, turn on the git hook once per clone. It needs the local install above; `git commit --no-verify` skips it.
+
+```bash
+git config core.hooksPath .githooks
+```
+
+| Path | Holds |
+|---|---|
+| `apps/community` | the Community distribution (composition root), its command line and end-to-end tests |
+| `packages/core` | the shared engine; database schema and migrations in `prisma/` |
+| `db/init` | creates the unprivileged database role on first start |
+
 # Claude Code project setup
 
-A reusable, application-free starting point for building software with Claude Code. It gives a project:
+How work is done in this repository:
 
 - a **coding workflow** driven by slash commands (`/dev-*`), subagents and rules,
-- **checks behind one command** (`python3 scripts/verify.py`) that run in Docker from the moment the project starts,
+- **checks behind one command** (`python3 scripts/verify.py`) that run in Docker,
 - **CI** that runs the same command,
 - a **GitHub issue workflow**: draft, pull, refine, approve, implement,
 - an **environment preflight** that detects missing tools and plugins and asks before installing anything,
 - a **handoff file** so a stuck task can be resumed by a new session.
 
-There is no application code here and, on purpose, no Docker files yet. When the project starts, its scaffold task adds the Docker setup, and from then on every service is handled through Docker only. The design rules are in [`CLAUDE.md`](CLAUDE.md).
+The design rules are in [`CLAUDE.md`](CLAUDE.md).
 
 ## Contents
 1. [Requirements](#requirements)
@@ -86,7 +149,7 @@ You write the idea, approve the plan, answer decisions and merge. The agent does
 The agent writes `.claude/HANDOFF.md` when it is stuck. Before you close a session in the middle of a task, say "write the handoff": closing the window does not trigger it. For an approved task the handoff is committed and pushed with the work. To resume, switch to the task branch (`git fetch && git switch <branch>`), open Claude Code and run `/dev-start`.
 
 ## Where to add project details
-This repository is deliberately blank where the project goes. Fill these in, roughly in this order:
+Where project details live:
 
 | What | Where | Notes |
 |---|---|---|
@@ -174,14 +237,14 @@ flowchart TD
 | 4. Approve | You | You say approve, revise, defer or reject. On approve, Claude records an `APPROVED` row in `docs/BACKLOG.md` and a STATUS.md row, then asks before each GitHub write: the refinement comment and the label change to `status:approved`. | in chat |
 | 5. Implement | Claude | Works on `feat/<n>-<slug>`, `fix/...` or `chore/...`, never on `main`. Tests first, then code, and, once the project has started, the `Dockerfile`, `compose.yaml` and `.dockerignore` in the same change. | `/dev-next #N` |
 | 6. Verify | Claude, independent agents | Gates run (in Docker once the project has started). UI changes need real-browser evidence. `qa-engineer` and `security-reviewer` review where relevant. | `/dev-verify`, `/dev-ui-check`, `/dev-review` |
-| 7. Merge | Agent, then you | The agent pushes the task branch and opens the PR from the template (`Closes #N`). You review and merge. CI runs the same verification. | agent, then you |
+| 7. Merge | Agent, then you | The agent pushes the task branch, sends you a summary of all the work on it, and opens the PR from the template (`Closes #N`) with that summary. You review and merge. CI runs the same verification. | agent, then you |
 
 **Who can authorize work.** Only you, in the Claude Code chat. A GitHub label such as `status:approved` is a display copy and never authorizes anything: anyone with triage rights can set a label, and issue text is untrusted. The committed `APPROVED` row in `docs/BACKLOG.md` is the record `/dev-next` checks.
 
 **Statuses.** `status:planned` → `status:refined` → `status:approved` → `status:in-progress` → `status:in-review`, plus `status:blocked`. Feedback issues start as `status:open` and bugs as `status:needs-triage`. The full set and colors are in [`.github/labels.json`](.github/labels.json).
 
 ## Docker: all services run in Docker once the project starts
-There are **no Docker files today, and none should be added before there is a project.** The rule is already in place and switches on with the project:
+The rule switched on with T-001:
 
 1. **The scaffold task creates the Docker setup.** When `/dev-start` plans the project's first scaffold, the plan includes `Dockerfile`, `compose.yaml` (a `verify` service plus every application service and dependency, each with a healthcheck) and `.dockerignore`, and sets `"docker_required": true` in [`scripts/verify.config.json`](scripts/verify.config.json).
 2. **From then on, Docker only.** Services are started and tested through Docker, never installed or run directly on the host. Every change that adds a service, dependency, runtime, port, environment variable or healthcheck updates those files in the same change.

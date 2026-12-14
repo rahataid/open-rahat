@@ -1,0 +1,3 @@
+#!/bin/sh
+# A convenience for local commits; CI is the gate. Skip once with: git commit --no-verify
+exec pnpm lint

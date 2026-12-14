@@ -4,4 +4,4 @@ Each task uses `templates/TASK.md` and `templates/EVIDENCE.md`. New tasks need a
 
 | ID | Deliverable | Depends on | Acceptance criteria | Status |
 |---|---|---|---|---|
-| T-001 | TODO | none | TODO | PLANNED |
+| T-001 | Plugin-based backend foundation ([plan](project/plans/T-001-plugin-foundation.md)) | none | Plan's "Tests and acceptance" | Phase 0 ACCEPTED (developer, chat, 2026-12-14). Phase 1 APPROVED (developer, chat, 2026-12-14), in review ([plan](project/plans/T-001-phase-1-core.md)) |

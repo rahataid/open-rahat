@@ -1,0 +1,9 @@
+{
+  "testTimeout": 30000,
+  "testEnvironment": "node",
+  "roots": ["<rootDir>/apps", "<rootDir>/packages"],
+  "testRegex": "/test/.*\\.spec\\.ts$",
+  "transform": {
+    "^.+\\.ts$": ["ts-jest", { "tsconfig": "tsconfig.test.json" }]
+  }
+}
