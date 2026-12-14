@@ -1,6 +1,6 @@
 # Plan: T-001 Plugin-based backend foundation
 
-- Status: Phase 0 accepted (developer, chat, 2026-12-14). [Phase 1](T-001-phase-1-core.md) is proposed, not yet approved.
+- Status: Phase 0 accepted (developer, chat, 2026-12-14). [Phase 1](T-001-phase-1-core.md) approved (developer, chat, 2026-12-14), in review. Later phases are not approved.
 - Source: developer request in chat, 2026-12-14
 
 ## Goal

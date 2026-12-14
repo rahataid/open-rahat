@@ -1,17 +1,20 @@
 import { Controller, Get } from "@nestjs/common";
-import { ApiOkResponse, ApiProperty, ApiTags } from "@nestjs/swagger";
+import { ApiBadRequestResponse, ApiTags } from "@nestjs/swagger";
+import { createZodDto, ZodResponse } from "nestjs-zod";
+import { Public } from "./auth/decorators";
+import { healthSchema } from "./health.schemas";
+import { ValidationErrorDto } from "./http/errors";
 
-export class HealthResponse {
-  @ApiProperty({ enum: ["ok"] })
-  status!: "ok";
-}
+class HealthDto extends createZodDto(healthSchema) {}
 
 @ApiTags("core")
+@ApiBadRequestResponse({ type: ValidationErrorDto })
 @Controller("health")
 export class HealthController {
+  @Public()
   @Get()
-  @ApiOkResponse({ type: HealthResponse })
-  check(): HealthResponse {
-    return { status: "ok" };
+  @ZodResponse({ status: 200, type: HealthDto })
+  check() {
+    return { status: "ok" as const };
   }
 }

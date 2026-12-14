@@ -3,6 +3,9 @@ ARG NODE_IMAGE=node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738
 FROM ${NODE_IMAGE} AS base
 WORKDIR /workspace
 RUN npm install --global pnpm@11.29.0
+# Prisma's schema engine needs OpenSSL to migrate.
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
 
 # Manifests only, so dependency layers are cached until a manifest or the lockfile changes.
 FROM base AS deps
@@ -17,13 +20,19 @@ COPY apps apps
 COPY packages packages
 RUN pnpm build && pnpm --filter @openrahat/community deploy --prod /app
 
+# Applies migrations, then exits. Kept apart so the app image has no Prisma CLI.
+FROM build AS migrate
+WORKDIR /workspace/packages/core
+USER node
+CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
+
 # The Community image holds only what @openrahat/community depends on.
 FROM ${NODE_IMAGE} AS community
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app .
 USER node
-RUN test "$(id -u)" != 0 && ! ls node_modules/.pnpm | grep -qE '^(typescript|jest|eslint)@'
+RUN test "$(id -u)" != 0 && ! ls node_modules/.pnpm | grep -qE '^(typescript|jest|eslint|prisma)@'
 EXPOSE 3000
 CMD ["node", "dist/main.js"]
 

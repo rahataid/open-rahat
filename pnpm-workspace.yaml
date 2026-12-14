@@ -5,8 +5,10 @@ packages:
 # Lets `pnpm deploy` build the runtime image from the lockfile.
 injectWorkspacePackages: true
 
-# Dependency install scripts run only if allowed here. None are needed.
+# Dependency install scripts run only if allowed here.
 allowBuilds:
+  '@prisma/engines': true # downloads the schema engine that `prisma migrate deploy` runs
+  prisma: true # checks the Node version
   '@nestjs/core': false # funding message
   '@parcel/watcher': false # file watcher build, prebuilt binary is used
   '@scarf/scarf': false # install analytics, pulled in by swagger-ui-dist

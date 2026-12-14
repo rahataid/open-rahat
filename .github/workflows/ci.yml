@@ -16,6 +16,10 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      # Throwaway values for a database that lives only as long as this job.
+      POSTGRES_PASSWORD: ci-only-owner
+      APP_DB_PASSWORD: ci-only-app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

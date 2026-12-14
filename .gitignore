@@ -11,6 +11,7 @@ build/
 .nx/
 coverage/
 *.tsbuildinfo
+packages/core/src/generated/
 
 # secrets and local config
 .env

@@ -1,17 +1,37 @@
 # OpenRahat
 
-Open-source, plugin-first humanitarian platform backend. **Status: Phase 0 (scaffold).** It serves `/health`, Swagger UI and the OpenAPI document; plugins, organizations and Rahat Cloud are not built yet. Plan: [T-001](docs/project/plans/T-001-plugin-foundation.md). Decisions: [ADRs](docs/decisions/).
+Open-source, plugin-first humanitarian platform backend. **Status: Phase 1 (organizations).** Organizations, members, API tokens and database-enforced isolation; plugins and Rahat Cloud are not built yet. Plan: [T-001](docs/project/plans/T-001-plugin-foundation.md). Decisions: [ADRs](docs/decisions/).
 
 ## Run it
 Needs Docker with Compose v2 and `python3`.
 
-Settings are optional. Put them in a `.env` file in the repository root (never committed); Compose reads it automatically. [`.env.example`](.env.example) lists them.
+Copy the settings you need from [`.env.example`](.env.example) into a `.env` file in the repository root (never committed); Compose reads it automatically. `POSTGRES_PASSWORD` and `APP_DB_PASSWORD` are required. They are applied when the database is first created, so changing them later does not change the database.
 
 ```bash
 docker compose up --build --wait
 ```
 
 Then open <http://localhost:3000/docs> (OpenAPI: <http://localhost:3000/openapi.json>). If port 3000 is taken, set `COMMUNITY_PORT` in `.env` and use that port.
+
+### First organization
+There is no signup and no admin key. Create an organization and its first administrator from the command line:
+
+```bash
+docker compose run --rm community node dist/cli.js create-organization --slug demo-a --name "Demo A" --admin-email admin@example.test --admin-name "Admin A"
+```
+
+The token in the output is shown **once**; only its hash is stored, and a lost token cannot be recovered. In `/docs`, press **Authorize** and paste it. A token belongs to one organization.
+
+| Route | Who |
+|---|---|
+| `GET /health` | anyone |
+| `GET /me` | any token: your user, organization, role and permissions |
+| `GET /members`, `GET /members/{id}` | `admin`, `member` |
+| `POST /members` | `admin`: adds a person and returns their token once |
+| `DELETE /members/{id}` | `admin`: revokes the membership and its tokens |
+
+The database itself keeps organizations apart: the application connects as a role that only sees rows of the organization it is working for ([ADR-006](docs/decisions/ADR-006-identity-and-organizations.md), [ADR-002](docs/decisions/ADR-002-plugin-model-and-data.md)).
+
 
 Run every check (lint, typecheck, end-to-end tests, build) in Docker:
 
@@ -37,8 +57,9 @@ git config core.hooksPath .githooks
 
 | Path | Holds |
 |---|---|
-| `apps/community` | the Community distribution (composition root) and its end-to-end tests |
-| `packages/core` | the shared engine |
+| `apps/community` | the Community distribution (composition root), its command line and end-to-end tests |
+| `packages/core` | the shared engine; database schema and migrations in `prisma/` |
+| `db/init` | creates the unprivileged database role on first start |
 
 # Claude Code project setup
 

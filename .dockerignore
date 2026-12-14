@@ -4,6 +4,7 @@
 **/node_modules
 **/dist
 **/*.tsbuildinfo
+**/generated
 **/.env
 **/.env.*
 docs

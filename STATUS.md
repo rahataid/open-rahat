@@ -1,16 +1,17 @@
 # Current project status
-- State: PLANNING
+- State: IN REVIEW
 - Current phase: 1 (organizations and isolation) of 5
 - Current task: T-001
-- Last developer approval: 2026-12-14, chat: Phase 0 accepted; plan Phase 1
-- Last verified commit/diff: Phase 0 on `feat/T-001-plugin-foundation`, `verify.py --task T-001` PASS in Docker, 2026-12-14
-- Passing application tests: 3 end-to-end (health, Swagger UI, OpenAPI)
-- Active blockers: license unconfirmed (ADR-004). Phase 0 is pushed; no pull request yet
-- Next action: developer reviews and approves the Phase 1 plan
+- Last developer approval: 2026-12-14, chat: "Approve and build" (Phase 1)
+- Last verified commit/diff: Phase 1 on `feat/T-001-plugin-foundation`, `verify.py --task T-001` PASS in Docker, 2026-12-14
+- Passing application tests: 47 end-to-end (API, OpenAPI, authentication, organization isolation through HTTP and SQL, command line)
+- Active blockers: license unconfirmed (ADR-004). No pull request yet. The developer's `.env` needs `POSTGRES_PASSWORD` and `APP_DB_PASSWORD`
+- Next action: developer reviews Phase 1. Phase 2 (plugin runtime) needs a plan and approval, and the proposed details in ADR-002
 
 ## Session log
 | Date | Task | Status | Evidence | Feedback / next |
 |---|---|---|---|---|
+| 2026-12-14 | T-001 Phase 1 | IN REVIEW | `verify.py --task T-001` in Docker: PASS, 47 tests, fresh database | Independent security review: one high (a removed admin could re-add themselves), one medium (removing yourself with an upper-case id); both fixed with tests that failed first, as were `.env` visible to the test container, a NUL byte giving 500 and a broad update grant. Limits recorded in ADR-006. Not run: CI on Linux, dependency audit |
 | 2026-12-14 | T-001 Phase 0 | ACCEPTED | developer, chat | Phase 1 plan proposed |
 | 2026-12-14 | T-001 Phase 0 | IN REVIEW | `verify.py --task T-001` in Docker: PASS | Independent review: no critical or high; both medium fixed. Left open: `VERIFY_IN_CONTAINER=1` on a host skips Docker in `verify.py`; most of the repo stays writable in `verify`; pnpm is pinned without an integrity hash. ADR-002 details and ADR-004 await the developer |
 
