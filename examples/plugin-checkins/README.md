@@ -44,16 +44,14 @@ Rules for the code:
 
 ## Install into Community
 
-An operator adds your tarball to the application, lists the plugin and rebuilds:
+There is no one-step install yet. The default `Dockerfile` stage `build` is Community without outside plugins, so an operator builds a distribution of their own. The `build-checkins` stage does it for this plugin; copy it and change the names:
 
-1. `pnpm --filter @openrahat/community add <path to the tarball>`
-2. Add it to the list in `apps/community/src/plugins.ts`, as in
-   [`examples/community-with-checkins/plugins.ts`](../community-with-checkins/plugins.ts).
-3. Build and deploy the image. The migrate step creates the plugin's schema and roles.
+1. Add a stage after `build` that copies your tarball and your plugin list (as in [`examples/community-with-checkins/plugins.ts`](../community-with-checkins/plugins.ts)) over `apps/community/src/plugins.ts`, runs `pnpm --filter @openrahat/community add <tarball>` and `pnpm build`, then redeploys `/app`.
+2. Build the images with `--build-arg DISTRIBUTION=<your stage>`. The `community-checkins` service in [`compose.yaml`](../../compose.yaml) shows the arguments. The `migrate` step then creates the plugin's schema and roles.
 
-Each organization then turns it on: `PUT /activations/checkins`.
+Each organization turns it on: `PUT /activations/checkins`.
 
-The `build-checkins` stage in the [`Dockerfile`](../../Dockerfile) does steps 1 and 2 for the tests.
+Running `pnpm add` in a checkout and rebuilding the default stage does not work: the image build installs from manifests only, and refuses `plugin-checkins` in the default distribution.
 
 **Review a plugin before installing it.** Plugins are trusted code, not sandboxed (ADR-002). Their code also runs in
 the migrate step, which holds the database owner's password. `pnpm add` resolves a plugin's dependencies afresh, not

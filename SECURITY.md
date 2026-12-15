@@ -15,5 +15,7 @@ Say what an attacker can do, how to reproduce it, and which commit you used. Nev
 ## What to know
 - OpenRahat has no release yet. Fixes go to `main`.
 - Plugins run inside the application and are **not sandboxed**: their code can read what the application can. Install only code you have reviewed ([ADR-002](docs/decisions/ADR-002-plugin-model-and-data.md)).
+- Plugin code runs when the image is built and in the application, but not in the `migrate` step, which holds the database owner's password and reads only a list of plugin ids and migration folders ([ADR-002](docs/decisions/ADR-002-plugin-model-and-data.md)).
+- Tokens do not expire. A leaked or lost token is replaced with the `reset-token` command ([README](README.md#first-organization)).
 - A plugin's own SQL can change which organization it works for, within its own tables ([ADR-002](docs/decisions/ADR-002-plugin-model-and-data.md)).
 - Known limits, such as no rate limiting, are listed in [ADR-006](docs/decisions/ADR-006-identity-and-organizations.md).

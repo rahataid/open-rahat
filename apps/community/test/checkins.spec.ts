@@ -2,6 +2,7 @@
 // distribution that adds it to Community.
 import { defaultApi } from "./checkins.env";
 import SwaggerParser from "@apidevtools/swagger-parser";
+import { contract } from "./contract";
 import type { Me } from "@openrahat/core";
 import type { OpenAPIV3 } from "openapi-types";
 import request from "supertest";
@@ -105,6 +106,26 @@ describe("a plugin built outside the workspace", () => {
       expect(Object.keys(schema.properties ?? {})).toEqual(fields);
       expect(paths[path]?.get?.responses).toHaveProperty("200");
     }
+  });
+
+  it("gives every answer its routes document, each as the document says", async () => {
+    const document = (await SwaggerParser.dereference(await openApi(api))) as OpenAPIV3.Document;
+    const { check, unchecked } = contract(document);
+    const path = "/plugins/checkins";
+    const { token } = await createOrganization();
+
+    check("get", path, await get(token), 404);
+    check("post", path, await checkIn(token), 404);
+    await activate(token).expect(204);
+    check("get", path, await get(token), 200);
+    check("post", path, await checkIn(token), 201);
+    check("post", path, await checkIn(token, {}), 400);
+    check("get", path, await get(token, `${path}?x=1`), 400);
+    check("get", path, await request(api).get(path), 401);
+    check("post", path, await request(api).post(path).send({ place: "x" }), 401);
+
+    // Every built-in role may read and create check-ins, so neither can be refused for that.
+    expect(unchecked(path)).toEqual(["get /plugins/checkins 403", "post /plugins/checkins 403"]);
   });
 
   it("is not part of the default Community application", async () => {

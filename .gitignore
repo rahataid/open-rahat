@@ -12,6 +12,7 @@ build/
 coverage/
 *.tsbuildinfo
 packages/core/src/generated/
+apps/community/plugins.json
 
 # secrets and local config
 .env

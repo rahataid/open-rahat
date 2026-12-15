@@ -52,6 +52,8 @@ RUN pnpm --filter @openrahat/community add /packed/example-plugin-checkins-0.1.0
  && pnpm build && rm -rf /app && pnpm --filter @openrahat/community deploy --prod /app
 
 FROM ${DISTRIBUTION} AS distribution
+# Lists the plugins for the migration step here, where no database password exists.
+RUN cd /app && node dist/describe.js
 
 # Applies core's migrations, then each plugin's, then exits. Kept apart so the app image has no Prisma CLI.
 FROM distribution AS migrate
@@ -78,4 +80,8 @@ CMD ["node", "dist/main.js"]
 FROM deps AS verify
 RUN apt-get update && apt-get install -y --no-install-recommends python3 git ca-certificates \
  && rm -rf /var/lib/apt/lists/* && git config --system --add safe.directory /workspace
+# The repository is mounted read-only; these are the folders the build writes (see compose.yaml). Any
+# user id may write them, because the container runs as the developer's own.
+RUN for d in apps/community/dist packages/core/dist packages/core/src/generated packages/plugin-database/dist packages/plugin-notes/dist packages/plugin-sdk/dist; do \
+      mkdir -p "/workspace/$d" && chmod 777 "/workspace/$d"; done
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 VERIFY_IN_CONTAINER=1

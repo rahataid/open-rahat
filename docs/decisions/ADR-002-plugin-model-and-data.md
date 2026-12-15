@@ -16,6 +16,7 @@
 - One database login role and pool per plugin, held by the platform. A shared login with `SET ROLE` is not enough: the plugin's SQL can `RESET ROLE`.
 - Tables use `FORCE ROW LEVEL SECURITY`; plugin roles own no tables; migrations run under a separate owner role per plugin, which **logs in** itself. `SET ROLE` from the superuser is not enough, for the same reason as above.
 - The platform sets the organization with `SET LOCAL` inside each transaction.
+- **Limit (Phase 5 review):** the `migrate` step holds the database owner's password, so it must not run plugin code. It reads `plugins.json`, written when the image is built (`describePlugins`), which lists only each plugin's id and migrations folder; a test shows it loads no plugin. Plugin code still runs at build time and in the application. PostgreSQL large objects (`lo_*`) have no row-level security, so a plugin that stores files in them has no separation between organizations. A plugin's role can also change its own role settings, such as `statement_timeout`.
 - **Limit:** SQL written by a plugin can change that setting. Schema privileges hold against plugin SQL; tenant RLS holds against mistakes, not against a hostile plugin. In-process code can also read the process environment. This is why native plugins must be reviewed.
 - No query builder. Plugins write parameterized SQL and give each query a Zod schema for its rows. Kysely was evaluated and not adopted: 0.29 is ESM-only, and 0.28.x would put a third-party type in the public SDK. Column names are therefore checked when a query runs, not at compile time.
 - A plugin declares which built-in roles get each of its permissions; they apply only while the organization has it active.
@@ -23,7 +24,7 @@
 - The SDK re-exports the NestJS and Zod pieces a plugin needs, so plugins import only the SDK.
 - An outside plugin names the SDK as a peer dependency. `pnpm deploy` can still install a second copy, so the `PluginDatabase` injection token is registered under `Symbol.for` and every copy hands out the same one (developer, chat, 2026-12-14).
 
-## Added in the Phase 2 security review (not part of the accepted decisions; for the developer's review)
+## Added in the Phase 2 security review (accepted 2026-12-14, developer, chat)
 - `set_config` is revoked from `PUBLIC` and granted to `openrahat_app` alone; the platform sets a plugin's organization with `SET LOCAL`. Before this, SQL injected into one plugin query could switch organization. SQL a plugin builds itself can still `SET` it: on purpose, or by pasting input into dynamic SQL inside a database function (`EXECUTE` there takes several statements).
 - Unique indexes and foreign keys on plugin tables must include `organization_id` (a primary key of one uuid with a default is allowed), because they are checked without row-level security.
 - Migrations run through `EXECUTE`, so a file cannot begin, commit or roll back. Only a plugin's two roles may use its schema.

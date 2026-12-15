@@ -50,6 +50,10 @@ Stated by the developer in chat. Claude adds or updates a row whenever a design 
 | 2026-12-14 | Work focuses on the open-source version for now; Rahat Cloud is decided later. |
 | 2026-12-14 | Rahat Cloud will be a private repository. The community will develop this one, and its changes will flow into Rahat Cloud (ADR-001). |
 | 2026-12-14 | The open-source repository is licensed under MPL-2.0 (ADR-004). |
+| 2026-12-14 | The plugin data rules added in the Phase 2 security review are accepted (ADR-002). |
+| 2026-12-14 | Every documented API response is tested, and known high vulnerabilities in shipped dependencies fail a check (Phase 5 plan). |
+| 2026-12-14 | Review findings rated high or worse are fixed; the rest are written down (Phase 5 plan). |
+| 2026-12-15 | The developer asked for the Phase 5 security review's medium findings to be fixed: the migrate step reads a plugin list written at build time and loads no plugin code; the test container mounts the repository read-only; a `reset-token` command replaces a member's tokens. |
 
 ## Issue approval
 

@@ -108,10 +108,12 @@ services:
     networks: [default, checkins]
     working_dir: /workspace
     volumes:
-      - .:/workspace
+      # Read-only: a compromised test dependency cannot plant compose.override.yaml or edit scripts/,
+      # which later run on the host. Only evidence and build output are writable, below.
+      - .:/workspace:ro
+      - ./.artifacts:/workspace/.artifacts
       # Tests and their dependencies must not read local secrets.
       - /dev/null:/workspace/.env:ro
-      # Read-only, so nothing installed in the container can plant a hook that later runs on the host.
       - ./.git:/workspace/.git:ro
       - ./.claude:/workspace/.claude:ro
       - ./.githooks:/workspace/.githooks:ro
@@ -122,6 +124,13 @@ services:
       - /workspace/packages/plugin-database/node_modules
       - /workspace/packages/plugin-notes/node_modules
       - /workspace/packages/plugin-sdk/node_modules
+      # What the build writes, so nothing on the host is touched.
+      - /workspace/apps/community/dist
+      - /workspace/packages/core/dist
+      - /workspace/packages/core/src/generated
+      - /workspace/packages/plugin-database/dist
+      - /workspace/packages/plugin-notes/dist
+      - /workspace/packages/plugin-sdk/dist
     user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}" # on Linux: LOCAL_UID=$(id -u) LOCAL_GID=$(id -g)
     environment:
       HOME: /tmp
