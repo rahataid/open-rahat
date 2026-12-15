@@ -9,6 +9,7 @@ import {
   createOrganization,
   newEmail,
   runCreateOrganization,
+  runResetToken,
   unique,
 } from "./helpers";
 
@@ -224,6 +225,50 @@ describe("input validation", () => {
       expect(response.status).toBe(400);
       expect(response.body).toEqual(shape);
     }
+  });
+});
+
+describe("reset-token", () => {
+  const whoami = (token: string) => request(api).get("/me").set(bearer(token));
+
+  it("replaces every token of one member, so a leaked one stops working", async () => {
+    const org = await createOrganization();
+    const other = await addMember(org.token);
+    const { stdout } = await runResetToken(org.organizationId, org.adminEmail.toUpperCase());
+    const fresh = JSON.parse(stdout) as { organizationId: string; token: string };
+
+    expect(fresh.organizationId).toBe(org.organizationId);
+    expect(fresh.token).not.toBe(org.token);
+    await whoami(org.token).expect(401);
+    await whoami(fresh.token).expect(200);
+    await whoami(other.token).expect(200);
+  });
+
+  it("changes nothing for someone who is not an active member of that organization", async () => {
+    const org = await createOrganization();
+    const elsewhere = await createOrganization();
+    const removed = await addMember(org.token);
+    await request(api).delete(`/members/${removed.id}`).set(bearer(org.token)).expect(204);
+
+    for (const [organizationId, email] of [
+      [org.organizationId, newEmail()],
+      [org.organizationId, elsewhere.adminEmail],
+      [org.organizationId, removed.email],
+      [randomUUID(), org.adminEmail],
+    ]) {
+      await expect(runResetToken(organizationId, email)).rejects.toMatchObject({
+        stdout: "",
+        stderr: expect.stringContaining("No active member") as unknown,
+      });
+    }
+    await whoami(org.token).expect(200);
+    await whoami(elsewhere.token).expect(200);
+  });
+
+  it("validates its arguments", async () => {
+    await expect(runResetToken("not-a-uuid", "nope")).rejects.toMatchObject({
+      stderr: expect.stringContaining("organizationId") as unknown,
+    });
   });
 });
 

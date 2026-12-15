@@ -31,6 +31,15 @@ export function runCreateOrganization(slug: string, adminEmail: string) {
   );
 }
 
+/** The real command, as an operator runs it when a token is lost or leaked. */
+export function runResetToken(organizationId: string, email: string) {
+  return run(
+    process.execPath,
+    [cli, "reset-token", ...["--organization-id", organizationId], ...["--email", email]],
+    { env: process.env },
+  );
+}
+
 export async function createOrganization(adminEmail = newEmail()) {
   const slug = unique("org");
   const { stdout } = await runCreateOrganization(slug, adminEmail);

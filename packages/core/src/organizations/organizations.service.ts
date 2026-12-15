@@ -3,7 +3,7 @@ import { Injectable } from "@nestjs/common";
 import { hashToken, newToken } from "../auth/tokens";
 import { Database, isPrismaError } from "../database/database";
 import { findOrCreateUser } from "../members/users";
-import type { CreateOrganization } from "./organizations.schemas";
+import type { CreateOrganization, ResetToken } from "./organizations.schemas";
 
 /** The one way an organization comes to exist. Cloud provisioning will call this too (ADR-006). */
 @Injectable()
@@ -38,5 +38,25 @@ export class OrganizationsService {
       throw error;
     }
     return { organizationId, slug: input.slug, token };
+  }
+
+  /** For a lost or leaked token: replaces all of one member's tokens, and nobody else's. */
+  async resetToken({ organizationId, email }: ResetToken) {
+    const token = newToken();
+    const address = email.toLowerCase();
+    await this.db.transaction({ organizationId, userEmail: address }, async (tx) => {
+      const user = await tx.user.findUnique({ where: { email: address } });
+      const membership =
+        user &&
+        (await tx.membership.findFirst({
+          where: { organizationId, userId: user.id, revokedAt: null },
+        }));
+      if (!membership) throw new Error("No active member with that email in that organization.");
+      await tx.apiToken.deleteMany({ where: { membershipId: membership.id, organizationId } });
+      await tx.apiToken.create({
+        data: { membershipId: membership.id, organizationId, tokenHash: hashToken(token) },
+      });
+    });
+    return { organizationId, token };
   }
 }

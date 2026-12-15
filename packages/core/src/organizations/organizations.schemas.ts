@@ -11,4 +11,10 @@ export const createOrganizationSchema = z.strictObject({
   adminName: nameSchema,
 });
 
+export const resetTokenSchema = z.strictObject({
+  organizationId: z.uuid(),
+  email: emailSchema,
+});
+
+export type ResetToken = z.infer<typeof resetTokenSchema>;
 export type CreateOrganization = z.infer<typeof createOrganizationSchema>;
