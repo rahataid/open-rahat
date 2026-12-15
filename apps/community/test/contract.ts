@@ -3,8 +3,8 @@ import Ajv from "ajv";
 import type { OpenAPIV3 } from "openapi-types";
 import type { Response } from "supertest";
 
-export type Method = "get" | "post" | "put" | "delete";
-const methods: Method[] = ["get", "post", "put", "delete"];
+export type Method = "get" | "post" | "put" | "patch" | "delete";
+export const methods: Method[] = ["get", "post", "put", "patch", "delete"];
 
 /** `document` is already dereferenced. */
 export function contract(document: OpenAPIV3.Document) {

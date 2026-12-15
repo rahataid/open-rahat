@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import SwaggerParser from "@apidevtools/swagger-parser";
 import type { OpenAPIV3 } from "openapi-types";
 import request from "supertest";
-import { contract, type Method } from "./contract";
+import { contract, methods } from "./contract";
 import { addMember, api, bearer, createOrganization, newEmail } from "./helpers";
 
 describe("Community API", () => {
@@ -18,7 +18,7 @@ describe("Community API", () => {
 
   const operations = () =>
     Object.entries(resolved.paths).flatMap(([path, item]) =>
-      (["get", "post", "put", "delete"] satisfies Method[]).flatMap((method) => {
+      methods.flatMap((method) => {
         const operation = item?.[method];
         return operation ? [{ name: `${method} ${path}`, method, path, operation }] : [];
       }),

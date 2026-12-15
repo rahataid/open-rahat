@@ -2,7 +2,7 @@
 
 Written by `/dev-handoff` when a task is stuck, blocked or a session is ending; read by `/dev-start`, `/dev-next` and `python3 scripts/preflight.py`. Overwrite it for each handoff (history lives in git and STATUS.md). Set Status to `NONE` once the work is resumed and finished. No secrets, keys or personal data.
 
-- Status: ACTIVE
+- Status: NONE
 - Written: 2026-12-14, usage limit reached
 - Task / issue: T-001 Phase 5
 - Branch and last commit: chore/T-001-phase-5-validate, not pushed

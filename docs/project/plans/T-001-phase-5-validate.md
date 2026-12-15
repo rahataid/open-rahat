@@ -1,6 +1,6 @@
 # Plan: T-001 Phase 5, validate the open-source version
 
-- Status: APPROVED (developer, chat, 2026-12-14: "Approve plan"), with every recommendation below. In progress on `chore/T-001-phase-5-validate`.
+- Status: APPROVED (developer, chat, 2026-12-14: "Approve plan"), with every recommendation below. Built on `chore/T-001-phase-5-validate`; IN REVIEW.
 - Source: [T-001 plan](T-001-plugin-foundation.md), Phase 5. Phases 0 to 3 are merged; Phase 4 (Cloud) is deferred to a private repository.
 
 ## Goal
@@ -12,7 +12,7 @@ Approving this plan accepts the recommendations.
 | # | Question | Recommended | Other choice |
 |---|---|---|---|
 | 1 | The Phase 4 Cloud plan is now on public `main` (commit `5cd6b0f`). | Remove the file in this phase and keep your copy for the private repository. It stays readable in git history and pull request 4. | Keep it public, and correct the line in it that says it was never committed. |
-| 2 | What does "every documented operation is called" require? | Every operation succeeds once, and every status it documents is received and matches its schema. Statuses the platform adds to plugin routes that no request can produce are listed in the test by name. | Only one successful call per operation. |
+| 2 | What does "every documented operation is called" require? | Every operation succeeds once, and every status it documents is received and matches its schema. Statuses that no request can produce (a 403 for a read permission every built-in role holds) are listed in the test by name. | Only one successful call per operation. |
 | 3 | The README is mostly a guide to the Claude Code workflow. | Move that guide to `docs/engineering/`, leaving a link, so the README is about OpenRahat. | Leave it. |
 | 4 | Should known vulnerable dependencies fail a check? | Yes: `pnpm audit --prod --audit-level high` in the `security` profile, and CI runs that profile. | Run the audit by hand before each release. |
 | 5 | What happens to review findings? | High or worse is fixed here (asking first if the fix changes a public contract). The rest is written down and left. | Fix everything found. |
@@ -69,9 +69,18 @@ From the [T-001 plan](T-001-plugin-foundation.md), Cloud lines left out. Each al
   - Medium: the only admin's leaked token cannot be revoked; there is no rotation command.
   - Low: PostgreSQL large objects are outside organization isolation. More bodies are logged before authentication than ADR-006 says.
 - QA: `verify.py --task T-001 --profile security` PASS; CI not run.
-  - **High, open:** the outside-plugin install steps do not build (now marked as a known problem, not fixed).
+  - **High, fixed:** the outside-plugin install steps did not build; `examples/plugin-checkins/README.md` now describes the distribution build that works.
   - Medium: the coverage check ignores `PATCH`; the teardown command left services running (fixed in README).
   - Low: 413 and 415 are undocumented; error schemas are loose; `06-project-setup.md` is stale; two unreachable 403s are core routes, not plugin routes.
+
+## Left open, for your decision
+Written down in SECURITY.md, ADR-002 and ADR-006, not fixed (decision 5):
+- plugin code runs in `migrate` with the database owner's password (fix: the migrator stops importing plugin code);
+- the `verify` container can write the repository (fix: mount it read-only with writable build folders);
+- no token rotation, so a leaked token of the only admin cannot be revoked (fix: a command-line action; new scope);
+- plugin large objects have no organization isolation (fix: revoke `lo_*` from `PUBLIC` in `provision`);
+- 413 and 415 answers are undocumented, and error schemas accept extra fields.
+Not run: CI on this branch; the `PATCH` coverage change was not seen failing.
 
 ## Dependencies
 No new package.

@@ -38,6 +38,8 @@ Your project's own stack (Node, pnpm, Go, ...) belongs in the `Dockerfile` that 
 You write the idea, approve the plan, answer decisions and merge. The agent does the rest.
 
 ### Set up once
+This is for starting a *different* project from this setup. To contribute to OpenRahat, use [CONTRIBUTING.md](../../CONTRIBUTING.md) instead.
+
 1. **Copy this setup** into a new folder (replace `path/to/setup` and `my-app`):
    ```bash
    mkdir my-app && git -C path/to/setup archive HEAD | tar -x -C my-app && cd my-app && git init -b main
@@ -90,10 +92,10 @@ Where project details live:
 
 | What | Where | Notes |
 |---|---|---|
-| Project name, purpose, stack, non-negotiables | [`CLAUDE.md`](../../CLAUDE.md), section **Project** (currently TODO) | Loaded into every session. Keep it short and factual. |
+| Project name, purpose, stack, non-negotiables | [`CLAUDE.md`](../../CLAUDE.md), section **Project** (filled in for OpenRahat) | Loaded into every session. Keep it short and factual. |
 | Decisions: stack and pinned versions, git rules, testing, CI/CD, security, approval gates | [`DEVELOPER_STRATEGY.md`](../../DEVELOPER_STRATEGY.md) | Developer-owned. Replace each TODO or write "default accepted". Claude proposes edits and never overwrites it. |
 | Toolchain, services, databases, ports, healthchecks | `Dockerfile`, `compose.yaml`, `.dockerignore` (created by the scaffold task, not before) | Every service runs through Docker. See [`docs/engineering/05-docker.md`](05-docker.md). Keep secrets out. |
-| Quality gates (lint, tests, build, E2E, security) | [`scripts/verify.config.json`](../../scripts/verify.config.json) | Argv lists per profile. Node `lint`, `typecheck`, `test` and `build` scripts are picked up automatically. `docker_required` (false now) is set to true by the scaffold task. |
+| Quality gates (lint, tests, build, E2E, security) | [`scripts/verify.config.json`](../../scripts/verify.config.json) | Argv lists per profile. Node `lint`, `typecheck`, `test` and `build` scripts are picked up automatically. `docker_required` is true. |
 | Extra required tools | [`.claude/requirements.json`](../../.claude/requirements.json) | Stack tools such as Node, pnpm and Go are detected from project files. Once `docker_required` is true they come from the image, and only Docker is checked. |
 | Commands Claude may run without asking | `permissions.allow` in [`.claude/settings.json`](../../.claude/settings.json) | Keep force-push, pushes to `main` and `rm -rf` denied. |
 | Plugins for the whole team | `enabledPlugins` and `extraKnownMarketplaces` in `.claude/settings.json` | Preflight verifies they are installed. Review third-party plugins first. |
