@@ -20,7 +20,7 @@ There is no signup and no admin key. Create an organization and its first admini
 docker compose run --rm community node dist/cli.js create-organization --slug demo-a --name "Demo A" --admin-email admin@example.test --admin-name "Admin A"
 ```
 
-The token in the output is shown **once**; only its hash is stored, and a lost token cannot be recovered. In `/docs`, press **Authorize** and paste it. A token belongs to one organization.
+The token in the output is shown **once**; only its hash is stored, and a lost token cannot be recovered, but it can be replaced: `reset-token --organization-id <id> --email <email>` (the id is in the output above) deletes all of that member's tokens and prints a new one. In `/docs`, press **Authorize** and paste it. A token belongs to one organization.
 
 | Route | Who |
 |---|---|

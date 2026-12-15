@@ -30,6 +30,7 @@ import { PluginsController } from "./plugins/plugins.controller";
 import { PluginsService } from "./plugins/plugins.service";
 
 export { runCli } from "./cli";
+export { describePlugins } from "./plugins/manifest";
 export { runPluginMigrations } from "./plugins/migrate";
 export type { Me } from "./auth/me.schemas";
 export type { CreatedMember, Member } from "./members/members.schemas";

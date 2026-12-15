@@ -1,7 +1,7 @@
 import { runPluginMigrations } from "@openrahat/core";
-import { plugins } from "./plugins";
+import { manifestPath } from "./manifest";
 
-runPluginMigrations(plugins).catch((error: unknown) => {
+runPluginMigrations(manifestPath).catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : error);
   process.exit(1);
 });

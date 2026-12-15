@@ -73,14 +73,13 @@ From the [T-001 plan](T-001-plugin-foundation.md), Cloud lines left out. Each al
   - Medium: the coverage check ignores `PATCH`; the teardown command left services running (fixed in README).
   - Low: 413 and 415 are undocumented; error schemas are loose; `06-project-setup.md` is stale; two unreachable 403s are core routes, not plugin routes.
 
-## Left open, for your decision
-Written down in SECURITY.md, ADR-002 and ADR-006, not fixed (decision 5):
-- plugin code runs in `migrate` with the database owner's password (fix: the migrator stops importing plugin code);
-- the `verify` container can write the repository (fix: mount it read-only with writable build folders);
-- no token rotation, so a leaked token of the only admin cannot be revoked (fix: a command-line action; new scope);
-- plugin large objects have no organization isolation (fix: revoke `lo_*` from `PUBLIC` in `provision`);
-- 413 and 415 answers are undocumented, and error schemas accept extra fields.
-Not run: CI on this branch; the `PATCH` coverage change was not seen failing.
+## Medium findings, fixed at your request (2026-12-15)
+- `migrate` no longer loads plugin code: it reads `plugins.json`, written at image build. A test fails if it loads `./plugins` (seen failing when put back).
+- `verify` mounts the repository read-only, with writable build folders and `.artifacts`; a write to `compose.override.yaml` is refused. TypeScript's build-info moved into each `dist/`.
+- `reset-token --organization-id <id> --email <email>` replaces one member's tokens; tests cover the leaked token, other members, and refusal for non-members. The tests were written first but I did not see them fail.
+
+## Left open
+Plugin large objects have no organization isolation (low; fix: revoke `lo_*` from `PUBLIC` in `provision`). 413 and 415 answers are undocumented and error schemas accept extra fields (low). Not run: CI on this branch; the `PATCH` coverage change was not seen failing. Gate after the fixes: PASS, 143 tests.
 
 ## Dependencies
 No new package.

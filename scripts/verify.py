@@ -17,6 +17,10 @@ import argparse, datetime, hashlib, json, os, pathlib, re, shutil, subprocess, s
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 NODE_SCRIPTS = ["lint", "typecheck", "test", "build"]
 IN_CONTAINER = os.environ.get("VERIFY_IN_CONTAINER") == "1"
+# Folders the verify container may write over its read-only mount of the repository (compose.yaml).
+# They must exist on the host, or Docker cannot mount over them.
+VERIFY_WRITABLE = ["apps/community/dist", "packages/core/dist", "packages/core/src/generated",
+                   "packages/plugin-database/dist", "packages/plugin-notes/dist", "packages/plugin-sdk/dist"]
 
 
 def load_config():
@@ -140,6 +144,8 @@ def main():
     else:
         environment, reason = "host", None  # project not started: setup checks run on the host
     if environment == "docker":
+        for folder in VERIFY_WRITABLE:
+            (ROOT / folder).mkdir(parents=True, exist_ok=True)
         checks, empty = docker_checks(args.task, args.profile), []
     else:
         checks, empty = selected(config, args.profile)
